@@ -1,0 +1,42 @@
+apiVersion: v2
+name: sovr-platform
+description: SOVR Financial Platform - Microservices orchestration
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+home: https://sovr.finance
+sources:
+  - https://github.com/sovr/sovr-platform
+maintainers:
+  - name: SOVR Platform Team
+    email: devops@sovr.finance
+keywords:
+  - finance
+  - blockchain
+  - payment
+  - compliance
+  - microservices
+dependencies:
+  - name: common
+    version: "1.x.x"
+    repository: "file://sovr-common"
+  - name: postgresql
+    version: "12.x.x"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: postgresql.enabled
+  - name: redis
+    version: "18.x.x"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: redis.enabled
+  - name: istio-base
+    version: "1.20.x"
+    repository: "https://istio-release.storage.googleapis.com/charts"
+    condition: istio.enabled
+  - name: istio-istiod
+    version: "1.20.x"
+    repository: "https://istio-release.storage.googleapis.com/charts"
+    condition: istio.enabled
+  - name: istio-gateway
+    version: "1.20.x"
+    repository: "https://istio-release.storage.googleapis.com/charts"
+    condition: istio.enabled

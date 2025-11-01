@@ -1,0 +1,106 @@
+# Cross-Chain Oracle Contracts Configuration
+
+# Network Configuration
+[networks.sepolia]
+url = "https://eth-sepolia.g.alchemy.com/v2/YOUR_KEY"
+chain_id = 11155111
+block_explorer = "https://sepolia.etherscan.io"
+
+[networks.polygon_mumbai]
+url = "https://polygon-mumbai.g.alchemy.com/v2/YOUR_KEY"
+chain_id = 80001
+block_explorer = "https://mumbai.polygonscan.com"
+
+[networks.polygon]
+url = "https://polygon-mainnet.g.alchemy.com/v2/YOUR_KEY"
+chain_id = 137
+block_explorer = "https://polygonscan.com"
+
+[networks.arbitrum]
+url = "https://arb-mainnet.g.alchemy.com/v2/YOUR_KEY"
+chain_id = 42161
+block_explorer = "https://arbiscan.io"
+
+[networks.bsc]
+url = "https://bsc-dataseed.binance.org"
+chain_id = 56
+block_explorer = "https://bscscan.com"
+
+# Contract Addresses (to be filled after deployment)
+[contracts.sepolia]
+oracle = "0x..."
+layerZeroBridge = "0x..."
+wormholeBridge = "0x..."
+settlementCoordinator = "0x..."
+governance = "0x..."
+
+[contracts.polygon_mumbai]
+oracle = "0x..."
+layerZeroBridge = "0x..."
+wormholeBridge = "0x..."
+settlementCoordinator = "0x..."
+governance = "0x..."
+
+[contracts.polygon]
+oracle = "0x..."
+layerZeroBridge = "0x..."
+wormholeBridge = "0x..."
+settlementCoordinator = "0x..."
+governance = "0x..."
+
+# Oracle Configuration
+[oracle_config]
+eth_usd_feed = "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419"
+btc_usd_feed = "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c"
+btc_eth_feed = "0xdeb987F33B6Ba4c7dcc66aCdAd1e43F9c9d4f4b9"
+tellor_oracle = "0x2001"
+compliance_oracle = "0x3001"
+
+max_deviation = 500000  # 5%
+heartbeat = 3600        # 1 hour
+
+# Bridge Configuration
+[bridge_config]
+min_bridge_amount = 1000
+max_bridge_amount = 1000000
+bridge_fee_rate = 100   # 1%
+relayer_reward = 10000000000000000  # 0.01 ETH
+message_fee = 5000000000000000      # 0.005 ETH
+
+# Settlement Configuration
+[settlement_config]
+min_chain_confirmations = 2
+validation_threshold = 8000  # 80%
+settlement_timeout = 3600    # 1 hour
+
+# Governance Configuration
+[governance_config]
+required_confirmations = 3
+max_delay = 86400      # 24 hours
+emergency_delay = 300  # 5 minutes
+upgrade_delay = 604800 # 7 days
+parameter_delay = 86400 # 1 day
+quorum_threshold = 2000 # 20%
+
+# Chain Mapping
+[chain_mapping.layerzero]
+mainnet = 1
+polygon = 109
+arbitrum = 110
+bsc = 102
+
+[chain_mapping.wormhole]
+mainnet = 2
+polygon = 5
+arbitrum = 23
+bsc = 14
+
+# Risk Management
+[risk_management]
+max_daily_volume = 100000000  # 100M tokens
+circuit_breaker_thresholds = {
+    oracle_failure = 3,
+    bridge_failure = 5,
+    volume_spike = 200,
+    price_deviation = 5000
+}

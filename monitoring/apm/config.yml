@@ -1,0 +1,138 @@
+# APM Configuration
+
+# Jaeger Tracing
+tracing:
+  enabled: true
+  service_name: "fintech-api"
+  collector_endpoint: "http://jaeger-collector:14268/api/traces"
+  sampler_type: "const"
+  sampler_param: 1
+  
+  # Trace sampling configuration
+  sampling:
+    trace_health_check: true
+    trace_slow_requests: 0.5s
+    trace_slow_spans: 0.1s
+
+# Metrics Collection
+metrics:
+  enabled: true
+  prefix: "apm."
+  
+  # System metrics
+  system:
+    cpu: true
+    memory: true
+    disk: true
+    
+  # Application metrics
+  application:
+    transactions: true
+    spans: true
+    errors: true
+    
+  # Custom metrics
+  custom:
+    transaction_count: true
+    response_time: true
+    error_rate: true
+
+# Transaction Sampling
+transaction_sample_rate: 0.1
+error_sample_rate: 1.0
+
+# Transaction Breakdown
+transaction_breakdown:
+  - "app"
+  - "db"
+  - "external"
+  - "cache"
+
+# Error Tracking
+error_tracking:
+  capture_errors: true
+  capture_message: true
+  capture_exception: true
+  
+  # Error grouping
+  group_errors: true
+  error_groups:
+    - "exception"
+    - "timeout"
+    - "validation"
+    - "authentication"
+
+# Service Map
+service_map:
+  enabled: true
+  service_discovery: true
+  dependency_tracking: true
+
+# Performance
+performance:
+  stack_trace_limit: 25
+  span_stack_trace_min_duration: 50ms
+  
+  # Memory tracking
+  memory_tracking:
+    enabled: true
+    interval: 60s
+
+# Logging Integration
+logging:
+  level: INFO
+  format: json
+  output: stdout
+  
+  # Structured logging
+  structured: true
+  fields:
+    - trace_id
+    - span_id
+    - service_name
+
+# Security
+security:
+  sanitize_field_names: ["password", "token", "secret", "authorization"]
+  sanitize_request_body: ["password", "token"]
+  sanitize_response_body: ["password", "token"]
+  
+  # PII detection
+  pii_detection:
+    enabled: true
+    patterns:
+      - "email"
+      - "phone"
+      - "ssn"
+      - "credit_card"
+
+# Compliance
+compliance:
+  data_retention: "90d"
+  audit_logging: true
+  data_encryption: true
+  
+  # GDPR compliance
+  gdpr:
+    enabled: true
+    right_to_be_forgotten: true
+    data_portability: true
+
+# Environment
+environment:
+  production: true
+  monitoring_enabled: true
+  
+  # Alerting
+  alerting:
+    enabled: true
+    thresholds:
+      response_time: 1s
+      error_rate: 5%
+      throughput: 1000
+      
+  # Health checks
+  health_check:
+    enabled: true
+    endpoint: "/health"
+    interval: 30s

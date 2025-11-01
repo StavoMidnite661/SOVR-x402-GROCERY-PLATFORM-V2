@@ -1,0 +1,172 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: sovr
+
+resources:
+  - ../../base
+  - ../../istio
+
+patches:
+  - patch: |
+      - op: add
+        path: /metadata/annotations
+        value:
+          deployment.kubernetes.io/revision: "1"
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 5
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: api-gateway
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 5
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: account-service
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 5
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: transaction-service
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 3
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: wallet-service
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 3
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: compliance-service
+  - patch: |
+      - op: replace
+        path: /spec/minReplicas
+        value: 5
+    target:
+      group: autoscaling
+      version: v2
+      kind: HorizontalPodAutoscaler
+      name: api-gateway-hpa
+  - patch: |
+      - op: replace
+        path: /spec/minReplicas
+        value: 5
+    target:
+      group: autoscaling
+      version: v2
+      kind: HorizontalPodAutoscaler
+      name: account-service-hpa
+  - patch: |
+      - op: replace
+        path: /spec/minReplicas
+        value: 5
+    target:
+      group: autoscaling
+      version: v2
+      kind: HorizontalPodAutoscaler
+      name: transaction-service-hpa
+  - patch: |
+      - op: replace
+        path: /spec/maxReplicas
+        value: 50
+    target:
+      group: autoscaling
+      version: v2
+      kind: HorizontalPodAutoscaler
+      name: transaction-service-hpa
+  - patch: |
+      - op: replace
+        path: /spec/minReplicas
+        value: 3
+    target:
+      group: autoscaling
+      version: v2
+      kind: HorizontalPodAutoscaler
+      name: wallet-service-hpa
+  - patch: |
+      - op: replace
+        path: /spec/minReplicas
+        value: 3
+    target:
+      group: autoscaling
+      version: v2
+      kind: HorizontalPodAutoscaler
+      name: compliance-service-hpa
+
+configMapGenerator:
+  - name: api-gateway-config
+    literals:
+      - LOG_LEVEL=info
+      - NODE_ENV=production
+  - name: account-service-config
+    literals:
+      - LOG_LEVEL=info
+      - NODE_ENV=production
+  - name: transaction-service-config
+    literals:
+      - LOG_LEVEL=info
+      - NODE_ENV=production
+  - name: wallet-service-config
+    literals:
+      - LOG_LEVEL=info
+      - NODE_ENV=production
+  - name: compliance-service-config
+    literals:
+      - LOG_LEVEL=info
+      - NODE_ENV=production
+
+secretGenerator:
+  - name: sovr-database-secret
+    type: Opaque
+    literals:
+      - POSTGRES_USER=sovr
+      - POSTGRES_PASSWORD=SovrE534Prod
+      - POSTGRES_DB=sov_db
+  - name: sovr-jwt-secret
+    type: Opaque
+    literals:
+      - JWT_SECRET=production-jwt-secret-replace
+      - JWT_EXPIRY=24h
+      - JWT_REFRESH_EXPIRY=168h
+
+patchesStrategicMerge:
+  - patches/production-resources.yaml
+  - patches/production-security.yaml
+
+images:
+  - name: sovr/api-gateway
+    newTag: "1.0.0"
+  - name: sovr/account-service
+    newTag: "1.0.0"
+  - name: sovr/transaction-service
+    newTag: "1.0.0"
+  - name: sovr/wallet-service
+    newTag: "1.0.0"
+  - name: sovr/compliance-service
+    newTag: "1.0.0"
+
+replicas:
+  - name: postgres
+    count: 1
+  - name: redis
+    count: 1

@@ -1,0 +1,65 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: sovr
+  name: sovr-leader-election
+rules:
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "create", "update", "patch", "delete", "list", "watch"]
+- apiGroups: [""]
+  resources: ["secrets"]
+  verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sovr-leader-election-binding
+  namespace: sovr
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sovr-leader-election
+subjects:
+- kind: ServiceAccount
+  name: api-gateway-sa
+  namespace: sovr
+- kind: ServiceAccount
+  name: account-service-sa
+  namespace: sovr
+- kind: ServiceAccount
+  name: transaction-service-sa
+  namespace: sovr
+- kind: ServiceAccount
+  name: wallet-service-sa
+  namespace: sovr
+- kind: ServiceAccount
+  name: compliance-service-sa
+  namespace: sovr
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: sovr-data
+  name: postgres-database-admin
+rules:
+- apiGroups: [""]
+  resources: ["secrets"]
+  verbs: ["get", "list", "create", "update", "patch"]
+- apiGroups: [""]
+  resources: ["persistentvolumeclaims"]
+  verbs: ["get", "list", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: postgres-database-admin-binding
+  namespace: sovr-data
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: postgres-database-admin
+subjects:
+- kind: ServiceAccount
+  name: postgres-sa
+  namespace: sovr-data

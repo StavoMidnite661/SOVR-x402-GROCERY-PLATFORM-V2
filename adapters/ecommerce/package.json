@@ -1,0 +1,102 @@
+{
+  "name": "@your-org/ecommerce-adapters",
+  "version": "1.0.0",
+  "description": "Universal e-commerce platform adapters for plug-and-play integration with major platforms",
+  "main": "index.ts",
+  "types": "index.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "lint": "eslint src/**/*.ts",
+    "lint:fix": "eslint src/**/*.ts --fix",
+    "prettier": "prettier --write src/**/*.ts",
+    "type-check": "tsc --noEmit",
+    "docs": "typedoc",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "ecommerce",
+    "shopify",
+    "woocommerce",
+    "magento",
+    "bigcommerce",
+    "adapters",
+    "integrations",
+    "oauth",
+    "webhooks",
+    "payments",
+    "compliance",
+    "typescript",
+    "nodejs"
+  ],
+  "author": "Your Organization",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/ecommerce-adapters.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/ecommerce-adapters/issues"
+  },
+  "homepage": "https://github.com/your-org/ecommerce-adapters#readme",
+  "dependencies": {
+    "axios": "^1.6.0",
+    "crypto": "^1.0.1"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.0",
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.0.0",
+    "jest": "^29.5.0",
+    "prettier": "^3.0.0",
+    "ts-jest": "^29.1.0",
+    "typedoc": "^0.24.0",
+    "typescript": "^5.0.0"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.0.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "files": [
+    "dist/**/*",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./shopify": {
+      "import": "./dist/shopify/index.js",
+      "require": "./dist/shopify/index.js",
+      "types": "./dist/shopify/index.d.ts"
+    },
+    "./woocommerce": {
+      "import": "./dist/woocommerce/index.js",
+      "require": "./dist/woocommerce/index.js",
+      "types": "./dist/woocommerce/index.d.ts"
+    },
+    "./magento": {
+      "import": "./dist/magento/index.js",
+      "require": "./dist/magento/index.js",
+      "types": "./dist/magento/index.d.ts"
+    },
+    "./bigcommerce": {
+      "import": "./dist/bigcommerce/index.js",
+      "require": "./dist/bigcommerce/index.js",
+      "types": "./dist/bigcommerce/index.d.ts"
+    },
+    "./common": {
+      "import": "./dist/common/index.js",
+      "require": "./dist/common/index.js",
+      "types": "./dist/common/index.d.ts"
+    }
+  }
+}

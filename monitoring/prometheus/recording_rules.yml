@@ -1,0 +1,153 @@
+groups:
+  - name: recording_rules
+    interval: 30s
+    rules:
+      # HTTP Request Rate
+      - record: http_requests:rate5m
+        expr: rate(http_requests_total[5m])
+
+      # HTTP Error Rate
+      - record: http_errors:rate5m
+        expr: rate(http_requests_total{status=~"5.."}[5m])
+
+      # HTTP Error Percentage
+      - record: http_errors:percentage
+        expr: |
+          (
+            rate(http_requests_total{status=~"5.."}[5m]) /
+            rate(http_requests_total[5m]) * 100
+          ) > 0
+
+      # P95 Latency
+      - record: http_request_duration:p95
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))
+
+      # P99 Latency
+      - record: http_request_duration:p99
+        expr: histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[5m]))
+
+      # Transaction Success Rate
+      - record: transaction_success_rate:rate5m
+        expr: rate(transaction_successes_total[5m])
+
+      # Transaction Failure Rate
+      - record: transaction_failure_rate:rate5m
+        expr: rate(transaction_failures_total[5m])
+
+      # Account Balance Min
+      - record: account_balance:min
+        expr: min(account_balance) by (account_type)
+
+      # Account Balance Max
+      - record: account_balance:max
+        expr: max(account_balance) by (account_type)
+
+      # Average Transaction Amount
+      - record: transaction_amount:avg
+        expr: avg(transaction_amount) by (currency)
+
+      # Revenue Per Minute
+      - record: revenue_per_minute
+        expr: sum(increase(transaction_amount_total{currency="USD"}[1m]))
+
+      # Compliance Check Rate
+      - record: compliance_check_rate:rate5m
+        expr: rate(compliance_checks_total[5m])
+
+      # Fraud Detection Rate
+      - record: fraud_detection_rate:rate5m
+        expr: rate(fraud_flags_total[5m])
+
+      # Container Resource Usage
+      - record: container_cpu_usage:avg5m
+        expr: avg(rate(container_cpu_usage_seconds_total{name!=""}[5m])) by (name)
+
+      - record: container_memory_usage:avg5m
+        expr: avg(container_memory_usage_bytes{name!=""}) by (name)
+
+      # Database Connection Pool Usage
+      - record: db_connection_pool_usage:percentage
+        expr: |
+          (
+            pg_stat_database_numbackends /
+            pg_settings_max_connections * 100
+          )
+
+      # Blockchain Transaction Volume
+      - record: blockchain_volume:1h
+        expr: increase(blockchain_transaction_amount_sum[1h])
+
+      # System Load Normalized
+      - record: system_load_normalized
+        expr: node_load1 / (count(node_cpu_seconds_total{mode="idle"}) by (instance))
+
+      # Network Traffic Rate
+      - record: network_receive_rate:1m
+        expr: rate(node_network_receive_bytes_total[1m])
+
+      - record: network_transmit_rate:1m
+        expr: rate(node_network_transmit_bytes_total[1m])
+
+      # API Gateway Rate Limiting
+      - record: api_rate_limit_hits:rate5m
+        expr: rate(rate_limit_hits_total[5m])
+
+      # WebSocket Connection Count
+      - record: websocket_connections:avg5m
+        expr: avg(websocket_connections_active)
+
+      # Cache Hit Rate
+      - record: cache_hit_rate:5m
+        expr: |
+          (
+            rate(cache_hits_total[5m]) /
+            (rate(cache_hits_total[5m]) + rate(cache_misses_total[5m])) * 100
+          )
+
+      # Queue Depth
+      - record: queue_depth:avg5m
+        expr: avg(message_queue_depth)
+
+      # Alert Response Time
+      - record: alert_response_time:p95
+        expr: histogram_quantile(0.95, rate(alert_response_time_seconds_bucket[5m]))
+
+      # Service Health Score
+      - record: service_health_score
+        expr: |
+          (
+            100
+            - (rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) * 100)
+          )
+
+      # Cost Per Transaction
+      - record: cost_per_transaction:hourly
+        expr: sum(infrastructure_cost_total[1h]) / sum(increase(transaction_count_total[1h]))
+
+      # Revenue Growth Rate
+      - record: revenue_growth_rate:daily
+        expr: |
+          (
+            sum(increase(revenue_total[1d])) -
+            sum(increase(revenue_total[1d) offset 1d])
+          ) / sum(increase(revenue_total[1d) offset 1d]) * 100
+
+      # Security Incident Rate
+      - record: security_incidents:rate5m
+        expr: rate(security_incidents_total[5m])
+
+      # Compliance Risk Score
+      - record: compliance_risk_score
+        expr: sum(compliance_flags_total) / sum(compliance_checks_total) * 100
+
+      # KYC Completion Rate
+      - record: kyc_completion_rate
+        expr: sum(kyc_completed_total) / sum(kyc_initiated_total) * 100
+
+      # Transaction Volume by Currency
+      - record: transaction_volume_by_currency:1h
+        expr: sum(increase(transaction_amount_total[1h])) by (currency)
+
+      # Average Settlement Time
+      - record: settlement_time:p95
+        expr: histogram_quantile(0.95, rate(settlement_duration_seconds_bucket[5m]))

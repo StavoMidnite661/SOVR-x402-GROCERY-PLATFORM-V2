@@ -1,0 +1,114 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: sovr-staging
+
+resources:
+  - ../../base
+  - ../../istio
+
+patches:
+  - patch: |
+      - op: add
+        path: /metadata/annotations
+        value:
+          deployment.kubernetes.io/revision: "1"
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 2
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: api-gateway
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 2
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: account-service
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 2
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: transaction-service
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 1
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: wallet-service
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 1
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: compliance-service
+
+configMapGenerator:
+  - name: api-gateway-config
+    literals:
+      - LOG_LEVEL=info
+      - NODE_ENV=staging
+  - name: account-service-config
+    literals:
+      - LOG_LEVEL=info
+      - NODE_ENV=staging
+  - name: transaction-service-config
+    literals:
+      - LOG_LEVEL=info
+      - NODE_ENV=staging
+  - name: wallet-service-config
+    literals:
+      - LOG_LEVEL=info
+      - NODE_ENV=staging
+  - name: compliance-service-config
+    literals:
+      - LOG_LEVEL=info
+      - NODE_ENV=staging
+
+secretGenerator:
+  - name: sovr-database-secret
+    type: Opaque
+    literals:
+      - POSTGRES_USER=sovr
+      - POSTGRES_PASSWORD=SovrE534Staging
+      - POSTGRES_DB=sov_db_staging
+  - name: sovr-jwt-secret
+    type: Opaque
+    literals:
+      - JWT_SECRET=staging-jwt-secret-replace
+      - JWT_EXPIRY=12h
+      - JWT_REFRESH_EXPIRY=72h
+
+images:
+  - name: sovr/api-gateway
+    newTag: "1.0.0-staging"
+  - name: sovr/account-service
+    newTag: "1.0.0-staging"
+  - name: sovr/transaction-service
+    newTag: "1.0.0-staging"
+  - name: sovr/wallet-service
+    newTag: "1.0.0-staging"
+  - name: sovr/compliance-service
+    newTag: "1.0.0-staging"
+
+replicas:
+  - name: postgres
+    count: 1
+  - name: redis
+    count: 1

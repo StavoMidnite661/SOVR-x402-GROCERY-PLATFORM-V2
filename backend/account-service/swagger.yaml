@@ -1,0 +1,1727 @@
+openapi: 3.0.0
+info:
+  title: Account Management Service API
+  description: |
+    Enterprise-grade account management service with real-time blockchain verification, 
+    multi-wallet support, and advanced compliance integration.
+    
+    ## Features
+    - Real-time blockchain verification (not offline balances)
+    - Multi-wallet management across multiple chains
+    - BigNumber precision for financial calculations
+    - Event sourcing for audit trails
+    - WebSocket real-time updates
+    - Comprehensive compliance checks (AML/KYC, sanctions, Travel Rule)
+    - RESTful API with OpenAPI documentation
+    
+    ## Authentication
+    All endpoints require JWT authentication. Include the token in the Authorization header:
+    ```
+    Authorization: Bearer <your-jwt-token>
+    ```
+    
+    ## WebSocket Support
+    Connect to WebSocket endpoint for real-time updates:
+    ```
+    ws://localhost:3000?token=<jwt-token>&connectionId=<unique-id>
+    ```
+    
+    ## Error Handling
+    All endpoints return consistent error responses with correlation IDs for debugging.
+    
+    ## Rate Limiting
+    API is rate limited to prevent abuse. Default limits can be configured via environment variables.
+    
+    ## Compliance
+    This service implements comprehensive compliance features including:
+    - AML (Anti-Money Laundering) checks
+    - KYC (Know Your Customer) verification
+    - Sanctions screening
+    - Travel Rule compliance
+    - Risk scoring and assessment
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3000/api
+    description: Development server
+  - url: https://api.example.com/api
+    description: Production server
+
+security:
+  - bearerAuth: []
+
+paths:
+  # Health Check Endpoints
+  /health:
+    get:
+      summary: Health check endpoint
+      tags: [Health]
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: Service is unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /health/ready:
+    get:
+      summary: Readiness probe endpoint
+      tags: [Health]
+      responses:
+        '200':
+          description: Service is ready to accept traffic
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+
+  /health/live:
+    get:
+      summary: Liveness probe endpoint
+      tags: [Health]
+      responses:
+        '200':
+          description: Service is alive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivenessResponse'
+
+  # User Endpoints
+  /users/{id}:
+    get:
+      summary: Get user by ID
+      tags: [Users]
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /users/{id}/status:
+    get:
+      summary: Get user status summary
+      tags: [Users]
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: User status summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserStatusResponse'
+
+  /users/{id}/accounts:
+    get:
+      summary: Get user's accounts summary
+      tags: [Users]
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: User accounts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccountsResponse'
+
+  /users/{id}/activity:
+    get:
+      summary: Get user activity summary
+      tags: [Users]
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/Days'
+      responses:
+        '200':
+          description: User activity summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserActivityResponse'
+
+  # Account Endpoints
+  /accounts:
+    post:
+      summary: Create a new account
+      tags: [Accounts]
+      requestBody:
+        $ref: '#/components/requestBodies/CreateAccountRequest'
+      responses:
+        '201':
+          description: Account created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+
+  /accounts/{id}:
+    get:
+      summary: Get account by ID
+      tags: [Accounts]
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+      responses:
+        '200':
+          description: Account details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '404':
+          description: Account not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      summary: Update account
+      tags: [Accounts]
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+      requestBody:
+        $ref: '#/components/requestBodies/UpdateAccountRequest'
+      responses:
+        '200':
+          description: Account updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+
+    delete:
+      summary: Delete account (soft delete)
+      tags: [Accounts]
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+      responses:
+        '204':
+          description: Account deleted successfully
+
+  /accounts/user/{userId}:
+    get:
+      summary: Get all accounts for a user
+      tags: [Accounts]
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: User accounts list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountsResponse'
+
+  /accounts/{id}/check-limits:
+    post:
+      summary: Check if account can handle amount
+      tags: [Accounts]
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+      requestBody:
+        $ref: '#/components/requestBodies/CheckLimitsRequest'
+      responses:
+        '200':
+          description: Limit check result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckLimitsResponse'
+
+  # Wallet Endpoints
+  /wallets:
+    post:
+      summary: Create a new wallet
+      tags: [Wallets]
+      requestBody:
+        $ref: '#/components/requestBodies/CreateWalletRequest'
+      responses:
+        '201':
+          description: Wallet created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+
+  /wallets/{id}:
+    get:
+      summary: Get wallet by ID
+      tags: [Wallets]
+      parameters:
+        - $ref: '#/components/parameters/WalletId'
+      responses:
+        '200':
+          description: Wallet details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletResponse'
+        '404':
+          description: Wallet not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /wallets/user/{userId}:
+    get:
+      summary: Get all wallets for a user
+      tags: [Wallets]
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: User wallets list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletsResponse'
+
+  /wallets/{id}/sync:
+    post:
+      summary: Sync wallet balance from blockchain
+      tags: [Wallets]
+      parameters:
+        - $ref: '#/components/parameters/WalletId'
+      responses:
+        '200':
+          description: Balance synced successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceResponse'
+
+  /wallets/{id}/verify-ownership:
+    post:
+      summary: Verify wallet ownership through signature
+      tags: [Wallets]
+      parameters:
+        - $ref: '#/components/parameters/WalletId'
+      requestBody:
+        $ref: '#/components/requestBodies/VerifyOwnershipRequest'
+      responses:
+        '200':
+          description: Ownership verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyOwnershipResponse'
+
+  /wallets/{id}/balance-history:
+    get:
+      summary: Get wallet balance history
+      tags: [Wallets]
+      parameters:
+        - $ref: '#/components/parameters/WalletId'
+        - $ref: '#/components/parameters/Days'
+      responses:
+        '200':
+          description: Balance history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceHistoryResponse'
+
+  # Transaction Endpoints
+  /transactions:
+    post:
+      summary: Create a new transaction
+      tags: [Transactions]
+      requestBody:
+        $ref: '#/components/requestBodies/CreateTransactionRequest'
+      responses:
+        '201':
+          description: Transaction created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+
+  /transactions/{id}:
+    get:
+      summary: Get transaction by ID
+      tags: [Transactions]
+      parameters:
+        - $ref: '#/components/parameters/TransactionId'
+      responses:
+        '200':
+          description: Transaction details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+        '404':
+          description: Transaction not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transactions/account/{accountId}:
+    get:
+      summary: Get transactions for an account
+      tags: [Transactions]
+      parameters:
+        - $ref: '#/components/parameters/AccountId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Status'
+        - $ref: '#/components/parameters/Type'
+      responses:
+        '200':
+          description: Account transactions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionsResponse'
+
+  /transactions/{id}/verify:
+    post:
+      summary: Verify transaction on blockchain
+      tags: [Transactions]
+      parameters:
+        - $ref: '#/components/parameters/TransactionId'
+      responses:
+        '200':
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyTransactionResponse'
+
+  # Compliance Endpoints
+  /compliance/aml-check:
+    post:
+      summary: Perform AML check for a user
+      tags: [Compliance]
+      requestBody:
+        $ref: '#/components/requestBodies/AMLCheckRequest'
+      responses:
+        '200':
+          description: AML check completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AMLCheckResponse'
+
+  /compliance/sanctions-screening:
+    post:
+      summary: Perform sanctions screening for a user
+      tags: [Compliance]
+      requestBody:
+        $ref: '#/components/requestBodies/SanctionsScreeningRequest'
+      responses:
+        '200':
+          description: Sanctions screening completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SanctionsScreeningResponse'
+
+  /compliance/travel-rule-check:
+    post:
+      summary: Check Travel Rule compliance for cross-border transaction
+      tags: [Compliance]
+      requestBody:
+        $ref: '#/components/requestBodies/TravelRuleCheckRequest'
+      responses:
+        '200':
+          description: Travel Rule compliance check completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TravelRuleCheckResponse'
+
+  /compliance/risk-score:
+    post:
+      summary: Update user risk score
+      tags: [Compliance]
+      requestBody:
+        $ref: '#/components/requestBodies/UpdateRiskScoreRequest'
+      responses:
+        '200':
+          description: Risk score updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateRiskScoreResponse'
+
+  /compliance/comprehensive-check:
+    post:
+      summary: Perform comprehensive compliance check
+      tags: [Compliance]
+      requestBody:
+        $ref: '#/components/requestBodies/ComprehensiveCheckRequest'
+      responses:
+        '200':
+          description: Comprehensive compliance check completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComprehensiveCheckResponse'
+
+  /compliance/report/{userId}:
+    get:
+      summary: Generate compliance report for a user
+      tags: [Compliance]
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/StartDate'
+        - $ref: '#/components/parameters/EndDate'
+      responses:
+        '200':
+          description: Compliance report generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplianceReportResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: User ID
+    AccountId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Account ID
+    WalletId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Wallet ID
+    TransactionId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Transaction ID
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+      description: Number of items to return
+    Offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+      description: Number of items to skip
+    Days:
+      name: days
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 365
+        default: 30
+      description: Number of days of data to retrieve
+    Status:
+      name: status
+      in: query
+      schema:
+        type: string
+        enum: [PENDING, CONFIRMING, CONFIRMED, FAILED, CANCELLED]
+      description: Filter by transaction status
+    Type:
+      name: type
+      in: query
+      schema:
+        type: string
+        enum: [TRANSFER, DEPOSIT, WITHDRAWAL, FEE, REWARD, AIRDROP]
+      description: Filter by transaction type
+    StartDate:
+      name: startDate
+      in: query
+      schema:
+        type: string
+        format: date
+      description: Start date for report period
+    EndDate:
+      name: endDate
+      in: query
+      schema:
+        type: string
+        format: date
+      description: End date for report period
+
+  requestBodies:
+    CreateAccountRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreateAccountRequest'
+    UpdateAccountRequest:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UpdateAccountRequest'
+    CheckLimitsRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CheckLimitsRequest'
+    CreateWalletRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreateWalletRequest'
+    VerifyOwnershipRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/VerifyOwnershipRequest'
+    CreateTransactionRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreateTransactionRequest'
+    AMLCheckRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AMLCheckRequest'
+    SanctionsScreeningRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SanctionsScreeningRequest'
+    TravelRuleCheckRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TravelRuleCheckRequest'
+    UpdateRiskScoreRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UpdateRiskScoreRequest'
+    ComprehensiveCheckRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ComprehensiveCheckRequest'
+
+  schemas:
+    # Response Schemas
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Operation completed successfully
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            type:
+              type: string
+              example: NOT_FOUND
+            message:
+              type: string
+              example: Resource not found
+            timestamp:
+              type: string
+              format: date-time
+            correlationId:
+              type: string
+
+    ValidationErrorResponse:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - type: object
+          properties:
+            error:
+              type: object
+              properties:
+                type:
+                  type: string
+                  example: VALIDATION_ERROR
+                message:
+                  type: string
+                  example: Validation failed
+                details:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      field:
+                        type: string
+                      message:
+                        type: string
+                      value:
+                        type: string
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, unhealthy]
+        timestamp:
+          type: string
+          format: date-time
+        services:
+          type: object
+          properties:
+            database:
+              type: string
+              enum: [healthy, unhealthy]
+            redis:
+              type: string
+              enum: [healthy, unhealthy]
+            blockchain:
+              type: string
+              enum: [healthy, unhealthy]
+            websocket:
+              type: string
+              enum: [healthy, unhealthy]
+        uptime:
+          type: number
+        version:
+          type: string
+
+    ReadinessResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ready, not ready]
+        timestamp:
+          type: string
+          format: date-time
+
+    LivenessResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [alive]
+        timestamp:
+          type: string
+          format: date-time
+        uptime:
+          type: number
+        pid:
+          type: integer
+
+    # Request Schemas
+    CreateAccountRequest:
+      type: object
+      required:
+        - userId
+        - walletId
+        - accountType
+        - currency
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: User ID
+        walletId:
+          type: string
+          format: uuid
+          description: Wallet ID
+        accountType:
+          type: string
+          enum: [CHECKING, SAVINGS, INVESTMENT, CUSTODIAL]
+          description: Account type
+        currency:
+          type: string
+          description: Account currency (ISO 4217)
+          example: USD
+        dailyLimit:
+          type: string
+          description: Daily transaction limit
+          example: 10000.00
+        monthlyLimit:
+          type: string
+          description: Monthly transaction limit
+          example: 250000.00
+        yearlyLimit:
+          type: string
+          description: Yearly transaction limit
+          example: 1000000.00
+
+    UpdateAccountRequest:
+      type: object
+      properties:
+        accountNumber:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: New account number
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE, FROZEN, CLOSED]
+          description: Account status
+        dailyLimit:
+          type: string
+          description: Daily transaction limit
+        monthlyLimit:
+          type: string
+          description: Monthly transaction limit
+        yearlyLimit:
+          type: string
+          description: Yearly transaction limit
+
+    CheckLimitsRequest:
+      type: object
+      required:
+        - amount
+      properties:
+        amount:
+          type: string
+          description: Amount to check
+          example: 1000.00
+
+    CreateWalletRequest:
+      type: object
+      required:
+        - userId
+        - address
+        - chain
+        - type
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: User ID
+        address:
+          type: string
+          description: Wallet address
+          example: 0x1234567890123456789012345678901234567890
+        chain:
+          type: string
+          enum: [ethereum, polygon, bsc, arbitrum, optimism]
+          description: Blockchain network
+        label:
+          type: string
+          maxLength: 100
+          description: Wallet label
+        type:
+          type: string
+          enum: [EXTERNAL, HOT, COLD]
+          description: Wallet type
+        isDefault:
+          type: boolean
+          description: Set as default wallet for this chain
+
+    VerifyOwnershipRequest:
+      type: object
+      required:
+        - signature
+      properties:
+        signature:
+          type: string
+          description: Signature to verify
+        message:
+          type: string
+          description: Message that was signed
+
+    CreateTransactionRequest:
+      type: object
+      required:
+        - fromAccountId
+        - toAddress
+        - amount
+        - currency
+        - chain
+      properties:
+        fromAccountId:
+          type: string
+          format: uuid
+          description: Source account ID
+        toAddress:
+          type: string
+          description: Destination wallet address
+          example: 0x1234567890123456789012345678901234567890
+        amount:
+          type: string
+          description: Transaction amount
+          example: 100.50
+        currency:
+          type: string
+          description: Transaction currency
+          example: USD
+        chain:
+          type: string
+          enum: [ethereum, polygon, bsc, arbitrum, optimism]
+          description: Blockchain network
+        description:
+          type: string
+          maxLength: 255
+          description: Transaction description
+        memo:
+          type: string
+          maxLength: 255
+          description: Transaction memo
+
+    AMLCheckRequest:
+      type: object
+      required:
+        - userId
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: User ID to check
+        amount:
+          type: string
+          description: Amount being transacted (optional, for enhanced screening)
+
+    SanctionsScreeningRequest:
+      type: object
+      required:
+        - userId
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: User ID to screen
+
+    TravelRuleCheckRequest:
+      type: object
+      required:
+        - userId
+        - amount
+        - fromCountry
+        - toCountry
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: User ID
+        amount:
+          type: string
+          description: Transaction amount
+        fromCountry:
+          type: string
+          minLength: 2
+          maxLength: 3
+          description: Origin country code (ISO 3166-1 alpha-2/alpha-3)
+          example: US
+        toCountry:
+          type: string
+          minLength: 2
+          maxLength: 3
+          description: Destination country code (ISO 3166-1 alpha-2/alpha-3)
+          example: GB
+
+    UpdateRiskScoreRequest:
+      type: object
+      required:
+        - userId
+        - riskScore
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: User ID
+        riskScore:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Risk score (0-100)
+          example: 25
+
+    ComprehensiveCheckRequest:
+      type: object
+      required:
+        - userId
+        - operation
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: User ID
+        operation:
+          type: string
+          enum: [ACCOUNT_CREATION, TRANSFER, WITHDRAWAL, DEPOSIT]
+          description: Operation being performed
+        amount:
+          type: string
+          description: Transaction amount (optional)
+
+    # Data Schemas
+    Balance:
+      type: object
+      properties:
+        amount:
+          type: string
+          description: Balance amount with high precision
+          example: 1234.567890123456789012
+        decimals:
+          type: integer
+          description: Number of decimal places
+          example: 18
+        currency:
+          type: string
+          description: Currency code
+          example: ETH
+        chain:
+          type: string
+          enum: [ethereum, polygon, bsc, arbitrum, optimism]
+          description: Blockchain network
+        lastUpdated:
+          type: string
+          format: date-time
+        confirmationLevel:
+          type: integer
+          description: Block number of last update
+        isSynced:
+          type: boolean
+          description: Whether balance is synced with blockchain
+
+    Wallet:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        address:
+          type: string
+          description: Wallet address
+        chain:
+          type: string
+          enum: [ethereum, polygon, bsc, arbitrum, optimism]
+        label:
+          type: string
+        type:
+          type: string
+          enum: [EXTERNAL, HOT, COLD]
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE, SUSPENDED, DELETED]
+        isDefault:
+          type: boolean
+        balance:
+          $ref: '#/components/schemas/Balance'
+        lastSyncedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        walletId:
+          type: string
+          format: uuid
+        accountNumber:
+          type: string
+        accountType:
+          type: string
+          enum: [CHECKING, SAVINGS, INVESTMENT, CUSTODIAL]
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE, FROZEN, CLOSED]
+        currency:
+          type: string
+        balance:
+          $ref: '#/components/schemas/Balance'
+        availableBalance:
+          type: string
+        pendingBalance:
+          type: string
+        reservedBalance:
+          type: string
+        dailyLimit:
+          type: string
+        monthlyLimit:
+          type: string
+        yearlyLimit:
+          type: string
+        dailyUsed:
+          type: string
+        monthlyUsed:
+          type: string
+        yearlyUsed:
+          type: string
+        lastTransactionAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        accountId:
+          type: string
+          format: uuid
+        walletId:
+          type: string
+          format: uuid
+        transactionHash:
+          type: string
+          nullable: true
+        blockNumber:
+          type: integer
+          nullable: true
+        type:
+          type: string
+          enum: [TRANSFER, DEPOSIT, WITHDRAWAL, FEE, REWARD, AIRDROP]
+        amount:
+          type: string
+        fee:
+          type: string
+        currency:
+          type: string
+        chain:
+          type: string
+          enum: [ethereum, polygon, bsc, arbitrum, optimism]
+        status:
+          type: string
+          enum: [PENDING, CONFIRMING, CONFIRMED, FAILED, CANCELLED]
+        fromAddress:
+          type: string
+        toAddress:
+          type: string
+        description:
+          type: string
+          nullable: true
+        memo:
+          type: string
+          nullable: true
+        confirmations:
+          type: integer
+        requiredConfirmations:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+          nullable: true
+        phoneNumber:
+          type: string
+          nullable: true
+        kycStatus:
+          type: string
+          enum: [PENDING, VERIFIED, REJECTED, EXPIRED]
+        amlStatus:
+          type: string
+          enum: [CLEAR, FLAGGED, UNDER_REVIEW, BLOCKED]
+        riskLevel:
+          type: string
+          enum: [LOW, MEDIUM, HIGH, CRITICAL]
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE, SUSPENDED, PENDING_VERIFICATION, LOCKED]
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    # Response Wrapper Schemas
+    UserResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/User'
+
+    UserStatusResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/User'
+            accounts:
+              type: object
+              properties:
+                total_accounts:
+                  type: integer
+                active_accounts:
+                  type: integer
+                total_balance:
+                  type: number
+            wallets:
+              type: object
+              properties:
+                total_wallets:
+                  type: integer
+                active_wallets:
+                  type: integer
+                chains:
+                  type: array
+                  items:
+                    type: string
+
+    AccountResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Account'
+
+    AccountsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Account'
+
+    WalletResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Wallet'
+
+    WalletsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Wallet'
+
+    TransactionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Transaction'
+
+    TransactionsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
+
+    # Service Response Schemas
+    BalanceResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/Balance'
+
+    BalanceHistoryResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              currency:
+                type: string
+              chain:
+                type: string
+              amount:
+                type: string
+              blockNumber:
+                type: integer
+              createdAt:
+                type: string
+                format: date-time
+
+    VerifyOwnershipResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            verified:
+              type: boolean
+              example: true
+
+    CheckLimitsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            canHandle:
+              type: boolean
+              example: true
+
+    VerifyTransactionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            verified:
+              type: boolean
+              example: true
+            confirmations:
+              type: integer
+              example: 12
+
+    # Compliance Response Schemas
+    AMLCheckResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            status:
+              type: string
+              enum: [CLEAR, FLAGGED, UNDER_REVIEW, BLOCKED]
+              example: CLEAR
+            userId:
+              type: string
+              format: uuid
+            amount:
+              type: string
+              nullable: true
+
+    SanctionsScreeningResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            cleared:
+              type: boolean
+              example: true
+            userId:
+              type: string
+              format: uuid
+
+    TravelRuleCheckResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            compliant:
+              type: boolean
+              example: true
+            userId:
+              type: string
+              format: uuid
+            amount:
+              type: string
+            fromCountry:
+              type: string
+            toCountry:
+              type: string
+
+    UpdateRiskScoreResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Risk score updated successfully
+        data:
+          type: object
+          properties:
+            userId:
+              type: string
+              format: uuid
+            riskScore:
+              type: number
+
+    ComprehensiveCheckResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            amlStatus:
+              type: string
+              enum: [CLEAR, FLAGGED, UNDER_REVIEW, BLOCKED]
+            sanctionsCleared:
+              type: boolean
+            riskScore:
+              type: number
+            blocked:
+              type: boolean
+            reasons:
+              type: array
+              items:
+                type: string
+
+    ComplianceReportResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            user:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                email:
+                  type: string
+                status:
+                  type: string
+                kycStatus:
+                  type: string
+                amlStatus:
+                  type: string
+                riskScore:
+                  type: number
+                riskLevel:
+                  type: string
+                createdAt:
+                  type: string
+                  format: date-time
+            complianceChecks:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  checkType:
+                    type: string
+                  status:
+                    type: string
+                  checkedAt:
+                    type: string
+                    format: date-time
+            transactionAnalysis:
+              type: object
+              properties:
+                totalTransactions:
+                  type: integer
+                totalAmount:
+                  type: number
+                chainsUsed:
+                  type: array
+                  items:
+                    type: string
+            generatedAt:
+              type: string
+              format: date-time
+            period:
+              type: object
+              properties:
+                start:
+                  type: string
+                  format: date
+                  nullable: true
+                end:
+                  type: string
+                  format: date
+                  nullable: true
+
+    UserAccountsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              accountNumber:
+                type: string
+              accountType:
+                type: string
+              status:
+                type: string
+              currency:
+                type: string
+              balance:
+                type: object
+                properties:
+                  amount:
+                    type: string
+                  available:
+                    type: string
+                  pending:
+                    type: string
+                  reserved:
+                    type: string
+              wallet:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  address:
+                    type: string
+                  chain:
+                    type: string
+                  label:
+                    type: string
+              createdAt:
+                type: string
+                format: date-time
+              lastTransactionAt:
+                type: string
+                format: date-time
+                nullable: true
+
+    UserActivityResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            summary:
+              type: object
+              properties:
+                total_transactions:
+                  type: integer
+                deposits:
+                  type: integer
+                withdrawals:
+                  type: integer
+                transfers:
+                  type: integer
+                total_deposits:
+                  type: number
+                total_withdrawals:
+                  type: number
+                confirmed_transactions:
+                  type: integer
+                failed_transactions:
+                  type: integer
+                period:
+                  type: object
+                  properties:
+                    days:
+                      type: integer
+                    startDate:
+                      type: string
+                      format: date-time
+                    endDate:
+                      type: string
+                      format: date-time
+            recentTransactions:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  type:
+                    type: string
+                  amount:
+                    type: string
+                  currency:
+                    type: string
+                  status:
+                    type: string
+                  description:
+                    type: string
+                    nullable: true
+                  createdAt:
+                    type: string
+                    format: date-time
+
+tags:
+  - name: Health
+    description: Health check and monitoring endpoints
+  - name: Users
+    description: User management endpoints
+  - name: Accounts
+    description: Account management endpoints
+  - name: Wallets
+    description: Wallet management endpoints
+  - name: Transactions
+    description: Transaction processing endpoints
+  - name: Compliance
+    description: Compliance and regulatory endpoints
+
+externalDocs:
+  description: Account Management Service Documentation
+  url: https://github.com/your-repo/account-service

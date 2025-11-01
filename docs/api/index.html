@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOVR Financial Platform - API Documentation</title>
+    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui.css" />
+    <style>
+        html {
+            box-sizing: border-box;
+            overflow: -moz-scrollbars-vertical;
+            overflow-y: scroll;
+        }
+        *, *:before, *:after {
+            box-sizing: inherit;
+        }
+        body {
+            margin:0;
+            background: #fafafa;
+        }
+    </style>
+</head>
+<body>
+    <div id="top-bar">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; color: white;">
+            <h1 style="margin: 0; font-size: 24px;">SOVR Financial Platform</h1>
+            <p style="margin: 5px 0 0 0; font-size: 14px; opacity: 0.9;">
+                Comprehensive Financial Services API | 
+                <a href="/docs/api/guides/" style="color: white; text-decoration: underline;">Integration Guides</a> | 
+                <a href="/docs/api/postman/" style="color: white; text-decoration: underline;">Postman Collection</a>
+            </p>
+        </div>
+    </div>
+
+    <div id="swagger-ui"></div>
+
+    <script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-bundle.js"></script>
+    <script>
+        window.onload = function() {
+            const ui = SwaggerUIBundle({
+                url: 'openapi/sovhr-core-api.yaml',
+                dom_id: '#swagger-ui',
+                deepLinking: true,
+                presets: [
+                    SwaggerUIBundle.presets.apis,
+                    SwaggerUIStandalonePreset
+                ],
+                plugins: [
+                    SwaggerUIBundle.plugins.DownloadUrl
+                ],
+                layout: "BaseLayout",
+                defaultModelsExpandDepth: 2,
+                defaultModelExpandDepth: 2,
+                displayRequestDuration: true,
+                tryItOutEnabled: true,
+                supportedSubmitMethods: ['get', 'post', 'put', 'delete', 'patch'],
+                onComplete: function() {
+                    console.log('Swagger UI loaded successfully');
+                },
+                onFailure: function(error) {
+                    console.error('Failed to load Swagger UI:', error);
+                },
+                validatorUrl: null,
+                showExtensions: true,
+                showCommonExtensions: true,
+                syntaxHighlight: {
+                    activate: true,
+                    theme: 'monokai'
+                },
+                oauth: {
+                    clientId: "your-client-id",
+                    clientSecret: "your-client-secret",
+                    realm: "your-realm",
+                    appName: "SOVR API",
+                    scopeSeparator: " ",
+                    additionalQueryStringParams: {},
+                    showLogout: true
+                }
+            });
+
+            window.ui = ui;
+        };
+    </script>
+</body>
+</html>

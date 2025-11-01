@@ -1,0 +1,344 @@
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: sovr-gateway
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: sovr
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+  - port:
+      number: 443
+      name: https
+      protocol: HTTPS
+    tls:
+      mode: SIMPLE
+      credentialName: sovr-tls
+    hosts:
+    - api.sovr.finance
+    - account.sovr.finance
+    - transaction.sovr.finance
+    - wallet.sovr.finance
+    - compliance.sovr.finance
+  - port:
+      number: 80
+      name: http
+      protocol: HTTP
+    hosts:
+    - api.sovr.finance
+    - account.sovr.finance
+    - transaction.sovr.finance
+    - wallet.sovr.finance
+    - compliance.sovr.finance
+    tls:
+      httpsRedirect: true
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: sovr-api-gateway-vs
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: api-gateway
+spec:
+  hosts:
+  - api.sovr.finance
+  gateways:
+  - sovr-gateway
+  http:
+  - match:
+    - uri:
+        prefix: /
+    route:
+    - destination:
+        host: api-gateway-service
+        port:
+          number: 80
+    timeout: 30s
+    retries:
+      attempts: 3
+      perTryTimeout: 10s
+      retryOn: 5xx,reset,connect-failure,refused-stream
+    fault:
+      delay:
+        percentage:
+          value: 0.1
+        fixedDelay: 5s
+    corsPolicy:
+      allowOrigins:
+      - exact: "https://sovr.finance"
+      - exact: "https://app.sovr.finance"
+      allowMethods:
+      - GET
+      - POST
+      - PUT
+      - DELETE
+      - OPTIONS
+      allowHeaders:
+      - Authorization
+      - Content-Type
+      - X-API-Key
+      - X-Requested-With
+      allowCredentials: false
+      maxAge: 3600
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: sovr-account-service-vs
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: account-service
+spec:
+  hosts:
+  - account.sovr.finance
+  gateways:
+  - sovr-gateway
+  http:
+  - match:
+    - uri:
+        prefix: /
+    route:
+    - destination:
+        host: account-service
+        port:
+          number: 80
+    timeout: 30s
+    retries:
+      attempts: 3
+      perTryTimeout: 10s
+    fault:
+      delay:
+        percentage:
+          value: 0.05
+        fixedDelay: 3s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: sovr-transaction-service-vs
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: transaction-service
+spec:
+  hosts:
+  - transaction.sovr.finance
+  gateways:
+  - sovr-gateway
+  http:
+  - match:
+    - uri:
+        prefix: /
+    route:
+    - destination:
+        host: transaction-service
+        port:
+          number: 80
+    timeout: 60s
+    retries:
+      attempts: 3
+      perTryTimeout: 20s
+    fault:
+      delay:
+        percentage:
+          value: 0.05
+        fixedDelay: 5s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: sovr-wallet-service-vs
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: wallet-service
+spec:
+  hosts:
+  - wallet.sovr.finance
+  gateways:
+  - sovr-gateway
+  http:
+  - match:
+    - uri:
+        prefix: /
+    route:
+    - destination:
+        host: wallet-service
+        port:
+          number: 80
+    timeout: 30s
+    retries:
+      attempts: 3
+      perTryTimeout: 10s
+    fault:
+      delay:
+        percentage:
+          value: 0.05
+        fixedDelay: 3s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: sovr-compliance-service-vs
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: compliance-service
+spec:
+  hosts:
+  - compliance.sovr.finance
+  gateways:
+  - sovr-gateway
+  http:
+  - match:
+    - uri:
+        prefix: /
+    route:
+    - destination:
+        host: compliance-service
+        port:
+          number: 80
+    timeout: 60s
+    retries:
+      attempts: 3
+      perTryTimeout: 20s
+    fault:
+      delay:
+        percentage:
+          value: 0.05
+        fixedDelay: 5s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: api-gateway-dr
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: api-gateway
+spec:
+  host: api-gateway-service
+  trafficPolicy:
+    loadBalancer:
+      simple: LEAST_CONN
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http1MaxPendingRequests: 50
+        maxRequestsPerConnection: 10
+    circuitBreaker:
+      consecutiveErrors: 3
+      interval: 30s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+    tls:
+      mode: ISTIO_MUTUAL
+  portLevelSettings:
+  - port:
+      number: 80
+    loadBalancer:
+      simple: LEAST_CONN
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: account-service-dr
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: account-service
+spec:
+  host: account-service
+  trafficPolicy:
+    loadBalancer:
+      simple: LEAST_CONN
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http1MaxPendingRequests: 50
+        maxRequestsPerConnection: 10
+    circuitBreaker:
+      consecutiveErrors: 3
+      interval: 30s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+    tls:
+      mode: ISTIO_MUTUAL
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: transaction-service-dr
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: transaction-service
+spec:
+  host: transaction-service
+  trafficPolicy:
+    loadBalancer:
+      simple: LEAST_CONN
+    connectionPool:
+      tcp:
+        maxConnections: 200
+      http:
+        http1MaxPendingRequests: 100
+        maxRequestsPerConnection: 20
+    circuitBreaker:
+      consecutiveErrors: 3
+      interval: 30s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+    tls:
+      mode: ISTIO_MUTUAL
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: wallet-service-dr
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: wallet-service
+spec:
+  host: wallet-service
+  trafficPolicy:
+    loadBalancer:
+      simple: LEAST_CONN
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http1MaxPendingRequests: 50
+        maxRequestsPerConnection: 10
+    circuitBreaker:
+      consecutiveErrors: 3
+      interval: 30s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+    tls:
+      mode: ISTIO_MUTUAL
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: compliance-service-dr
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: compliance-service
+spec:
+  host: compliance-service
+  trafficPolicy:
+    loadBalancer:
+      simple: LEAST_CONN
+    connectionPool:
+      tcp:
+        maxConnections: 150
+      http:
+        http1MaxPendingRequests: 75
+        maxRequestsPerConnection: 15
+    circuitBreaker:
+      consecutiveErrors: 3
+      interval: 30s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+    tls:
+      mode: ISTIO_MUTUAL

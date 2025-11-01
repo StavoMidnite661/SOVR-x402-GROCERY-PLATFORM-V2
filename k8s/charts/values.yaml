@@ -1,0 +1,311 @@
+# Default values for sovr-platform
+# This is a YAML-formatted file.
+
+global:
+  imageRegistry: ""
+  imagePullSecrets: []
+  storageClass: "fast-ssd"
+  
+  # DNS Configuration
+  dns:
+    domain: "sovr.finance"
+    wildcard: "*.sovr.finance"
+  
+  # Security
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+  
+  # Service Mesh
+  mesh:
+    enabled: true
+    mtls: true
+    autoInjection: true
+
+# API Gateway Configuration
+apiGateway:
+  enabled: true
+  replicaCount: 3
+  image:
+    repository: sovr/api-gateway
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+  
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 20
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+  
+  ingress:
+    enabled: true
+    className: "istio"
+    annotations:
+      cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    hosts:
+      - host: api.sovr.finance
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: sovr-api-gateway-tls
+        hosts:
+          - api.sovr.finance
+  
+  config:
+    logLevel: "info"
+    rateLimitWindowMs: 900000
+    rateLimitMax: 1000
+    requestTimeoutMs: 30000
+
+# Account Service Configuration
+accountService:
+  enabled: true
+  replicaCount: 3
+  image:
+    repository: sovr/account-service
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+  
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 15
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+  
+  config:
+    logLevel: "info"
+    maxRetries: 3
+    retryDelayMs: 1000
+    eventPollIntervalMs: 100
+    reconciliationBatchSize: 1000
+    blockchainConfirmationsRequired: 12
+
+# Transaction Service Configuration
+transactionService:
+  enabled: true
+  replicaCount: 3
+  image:
+    repository: sovr/transaction-service
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  
+  resources:
+    limits:
+      cpu: 2000m
+      memory: 3Gi
+    requests:
+      cpu: 500m
+      memory: 768Mi
+  
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 25
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+  
+  config:
+    logLevel: "info"
+    maxTransactionSize: 1000000
+    currencyPrecision: 18
+    iso20022Enabled: true
+    emv3dsEnabled: true
+    instantRailTimeoutSec: 30
+
+# Wallet Service Configuration
+walletService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: sovr/wallet-service
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  
+  resources:
+    limits:
+      cpu: 2000m
+      memory: 4Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi
+  
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+  
+  config:
+    logLevel: "info"
+    keyRotationCadenceDays: 90
+    hsmEnabled: true
+    thresholdSignatureEnabled: true
+    thresholdMinSignatures: 2
+    rateLimitTxnPerMinute: 60
+    dailySpendLimitDefault: 10000
+
+# Compliance Service Configuration
+complianceService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: sovr/compliance-service
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  
+  resources:
+    limits:
+      cpu: 3000m
+      memory: 6Gi
+    requests:
+      cpu: 750m
+      memory: 1.5Gi
+  
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 12
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+  
+  config:
+    logLevel: "info"
+    pciDssV4Enabled: true
+    amlScreeningRealTime: true
+    travelRuleThresholdUsd: 3000
+    sanctionsScreeningEnabled: true
+    kycVerificationEnabled: true
+    sarAutomationEnabled: true
+    doraComplianceEnabled: true
+
+# PostgreSQL Configuration
+postgresql:
+  enabled: true
+  auth:
+    postgresPassword: "SovrE534"
+    database: "sov_db"
+    username: "sovr"
+  primary:
+    persistence:
+      enabled: true
+      size: 100Gi
+      storageClass: "fast-ssd"
+    resources:
+      requests:
+        memory: 2Gi
+        cpu: 500m
+      limits:
+        memory: 8Gi
+        cpu: 2000m
+  metrics:
+    enabled: true
+
+# Redis Configuration
+redis:
+  enabled: true
+  auth:
+    enabled: true
+    password: "SovrE534"
+  master:
+    persistence:
+      enabled: true
+      size: 50Gi
+      storageClass: "fast-ssd"
+    resources:
+      requests:
+        memory: 1Gi
+        cpu: 200m
+      limits:
+        memory: 4Gi
+        cpu: 1000m
+  replica:
+    replicaCount: 0
+
+# Service Mesh (Istio) Configuration
+istio:
+  enabled: true
+  base:
+    enabled: true
+  istiod:
+    enabled: true
+  gateway:
+    enabled: true
+
+# Monitoring and Observability
+monitoring:
+  enabled: true
+  prometheus:
+    enabled: true
+    retention: 15d
+  grafana:
+    enabled: true
+  jaeger:
+    enabled: true
+
+# Security
+security:
+  networkPolicies:
+    enabled: true
+  podSecurityStandards:
+    enabled: true
+  rbac:
+    create: true
+    restricted: true
+
+# Backup Configuration
+backup:
+  enabled: true
+  schedule: "0 2 * * *"
+  retention: 30d
+  storageClass: "storage-standard"
+
+# Network Configuration
+network:
+  podNetworkCidr: "10.244.0.0/16"
+  serviceCidr: "10.96.0.0/12"

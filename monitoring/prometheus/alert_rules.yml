@@ -1,0 +1,264 @@
+groups:
+  # Infrastructure Alerts
+  - name: infrastructure
+    rules:
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 2m
+        labels:
+          severity: warning
+          category: infrastructure
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage is above 80% for instance {{ $labels.instance }}"
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 2m
+        labels:
+          severity: warning
+          category: infrastructure
+        annotations:
+          summary: "High memory usage detected"
+          description: "Memory usage is above 85% for instance {{ $labels.instance }}"
+
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_size_bytes{fstype!="tmpfs"} - node_filesystem_free_bytes{fstype!="tmpfs"}) / node_filesystem_size_bytes{fstype!="tmpfs"} * 100 > 85
+        for: 2m
+        labels:
+          severity: warning
+          category: infrastructure
+        annotations:
+          summary: "Low disk space"
+          description: "Disk usage is above 85% on {{ $labels.instance }}:{{ $labels.mountpoint }}"
+
+      - alert: HighDiskIO
+        expr: rate(node_disk_io_time_seconds_total{device!~"dm.*"}[5m]) * 100 > 80
+        for: 2m
+        labels:
+          severity: warning
+          category: infrastructure
+        annotations:
+          summary: "High disk I/O"
+          description: "Disk I/O is above 80% on {{ $labels.instance }}:{{ $labels.device }}"
+
+  # Application Alerts
+  - name: application
+    rules:
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) * 100 > 5
+        for: 1m
+        labels:
+          severity: critical
+          category: application
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value }}% for {{ $labels.instance }}:{{ $labels.job }}"
+
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1
+        for: 2m
+        labels:
+          severity: warning
+          category: application
+        annotations:
+          summary: "High latency detected"
+          description: "95th percentile latency is {{ $value }}s for {{ $labels.instance }}:{{ $labels.job }}"
+
+      - alert: ServiceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+          category: application
+        annotations:
+          summary: "Service is down"
+          description: "{{ $labels.job }}:{{ $labels.instance }} is down"
+
+  # Business/Financial Alerts
+  - name: financial
+    rules:
+      - alert: HighTransactionFailureRate
+        expr: rate(transaction_failures_total[5m]) / rate(transaction_attempts_total[5m]) * 100 > 3
+        for: 1m
+        labels:
+          severity: critical
+          category: financial
+        annotations:
+          summary: "High transaction failure rate"
+          description: "Transaction failure rate is {{ $value }}%"
+
+      - alert: LowAccountBalance
+        expr: account_balance < 1000
+        for: 5m
+        labels:
+          severity: warning
+          category: financial
+        annotations:
+          summary: "Low account balance"
+          description: "Account {{ $labels.account_id }} balance is below ${{ $value }}"
+
+      - alert: SuspiciousTransactionPattern
+        expr: rate(suspicious_transactions_total[5m]) > 10
+        for: 1m
+        labels:
+          severity: critical
+          category: financial
+        annotations:
+          summary: "Suspicious transaction pattern detected"
+          description: "{{ $value }} suspicious transactions in the last 5 minutes"
+
+      - alert: LargeTransaction
+        expr: transaction_amount > 100000
+        for: 0s
+        labels:
+          severity: warning
+          category: financial
+        annotations:
+          summary: "Large transaction detected"
+          description: "Transaction amount ${{ $value }} exceeds threshold"
+
+  # Database Alerts
+  - name: database
+    rules:
+      - alert: DatabaseConnectionsHigh
+        expr: pg_stat_database_numbackends / pg_settings_max_connections * 100 > 80
+        for: 2m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "High database connections"
+          description: "Database connections are at {{ $value }}% for {{ $labels.instance }}"
+
+      - alert: DatabaseSlowQueries
+        expr: rate(pg_stat_activity_max_tx_duration[5m]) > 300
+        for: 1m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "Slow database queries"
+          description: "Database has queries running longer than 300 seconds"
+
+      - alert: DatabaseReplicationLag
+        expr: pg_replication_lag > 10
+        for: 1m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "Database replication lag"
+          description: "Replication lag is {{ $value }}s for {{ $labels.instance }}"
+
+  # Security Alerts
+  - name: security
+    rules:
+      - alert: MultipleFailedLogins
+        expr: rate(failed_login_attempts_total[5m]) > 20
+        for: 1m
+        labels:
+          severity: critical
+          category: security
+        annotations:
+          summary: "Multiple failed login attempts"
+          description: "{{ $value }} failed login attempts in the last 5 minutes"
+
+      - alert: SecurityScanDetected
+        expr: security_scan_attempts_total > 100
+        for: 0s
+        labels:
+          severity: critical
+          category: security
+        annotations:
+          summary: "Security scan detected"
+          description: "{{ $value }} security scan attempts detected"
+
+      - alert: SuspiciousIPActivity
+        expr: rate(requests_from_suspicious_ips_total[5m]) > 50
+        for: 1m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "Suspicious IP activity"
+          description: "{{ $value }} requests from suspicious IPs in the last 5 minutes"
+
+  # Blockchain Alerts
+  - name: blockchain
+    rules:
+      - alert: BlockchainNodeSync
+        expr: blockchain_sync_height / blockchain_network_height < 0.95
+        for: 5m
+        labels:
+          severity: warning
+          category: blockchain
+        annotations:
+          summary: "Blockchain node out of sync"
+          description: "Node sync height is {{ $value }}% of network height"
+
+      - alert: HighTransactionFees
+        expr: blockchain_transaction_fee_median > 0.01
+        for: 10m
+        labels:
+          severity: warning
+          category: blockchain
+        annotations:
+          summary: "High blockchain transaction fees"
+          description: "Median transaction fee is {{ $value }} ETH"
+
+  # Compliance Alerts
+  - name: compliance
+    rules:
+      - alert: ComplianceCheckFailed
+        expr: compliance_checks_failed_total > 0
+        for: 0s
+        labels:
+          severity: critical
+          category: compliance
+        annotations:
+          summary: "Compliance check failed"
+          description: "Compliance check failed for {{ $labels.check_type }}"
+
+      - alert: SuspiciousTransactionForCompliance
+        expr: compliance_flagged_transactions_total > 5
+        for: 1m
+        labels:
+          severity: critical
+          category: compliance
+        annotations:
+          summary: "Suspicious transaction flagged by compliance"
+          description: "{{ $value }} transactions flagged by compliance system"
+
+  # Container Alerts
+  - name: container
+    rules:
+      - alert: ContainerHighCPU
+        expr: rate(container_cpu_usage_seconds_total{name!=""}[5m]) * 100 > 80
+        for: 2m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "Container high CPU usage"
+          description: "Container {{ $labels.name }} CPU usage is {{ $value }}%"
+
+      - alert: ContainerHighMemory
+        expr: container_memory_usage_bytes{name!=""} / container_spec_memory_limit_bytes * 100 > 85
+        for: 2m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "Container high memory usage"
+          description: "Container {{ $labels.name }} memory usage is {{ $value }}%"
+
+      - alert: ContainerRestarted
+        expr: increase(container_start_time_seconds{name!=""}[1h]) > 3
+        for: 0s
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "Container restarted frequently"
+          description: "Container {{ $labels.name }} has restarted {{ $value }} times in the last hour"

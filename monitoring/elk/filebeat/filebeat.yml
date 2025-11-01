@@ -1,0 +1,61 @@
+filebeat.inputs:
+- type: container
+  paths:
+    - /var/lib/docker/containers/*/*.log
+  processors:
+    - add_docker_metadata: ~
+    - decode_json_fields:
+        fields: ["message"]
+        target: "json"
+        overwrite_keys: true
+  fields:
+    log_type: "container"
+  fields_under_root: true
+
+- type: log
+  paths:
+    - /var/log/*.log
+  fields:
+    log_type: "system"
+  fields_under_root: true
+
+- type: log
+  paths:
+    - /var/log/nginx/*.log
+  fields:
+    log_type: "nginx"
+  fields_under_root: true
+
+- type: log
+  paths:
+    - /var/log/postgresql/*.log
+  fields:
+    log_type: "postgresql"
+  fields_under_root: true
+
+- type: log
+  paths:
+    - /var/log/mysql/*.log
+  fields:
+    log_type: "mysql"
+  fields_under_root: true
+
+output.logstash:
+  hosts: ["logstash:5044"]
+  compression_level: 3
+
+output.elasticsearch:
+  hosts: ["elasticsearch:9200"]
+  index: "filebeat-%{[agent.version]}-%{+yyyy.MM.dd}"
+
+logging.level: info
+logging.to_files: true
+logging.files:
+  path: /var/log/filebeat
+  name: filebeat
+  keepfiles: 7
+  permissions: 0644
+
+monitoring.enabled: true
+monitoring.elasticsearch:
+  hosts: ["elasticsearch:9200"]

@@ -1,0 +1,614 @@
+{
+	"info": {
+		"name": "SOVR Financial Platform API",
+		"_postman_id": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+		"description": "Complete API collection for SOVR Financial Platform including authentication, payments, compliance, Web3, and integrations.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Authentication",
+			"description": "User authentication and session management endpoints",
+			"item": [
+				{
+					"name": "Login",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"SecurePassword123!\",\n  \"twoFactorCode\": \"123456\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"description": "Authenticate user and receive JWT token"
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh Token",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/refresh",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"refresh"
+							]
+						},
+						"description": "Exchange refresh token for new access token"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Payments",
+			"description": "Payment processing and management endpoints",
+			"item": [
+				{
+					"name": "Create Payment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 99.99,\n  \"currency\": \"USD\",\n  \"paymentMethod\": {\n    \"type\": \"card\",\n    \"token\": \"pm_1234567890\"\n  },\n  \"description\": \"Purchase of premium subscription\",\n  \"metadata\": {\n    \"orderId\": \"ord_1234567890\",\n    \"customerId\": \"cust_1234567890\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							]
+						},
+						"description": "Create a new payment transaction"
+					},
+					"response": []
+				},
+				{
+					"name": "List Payments",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payments?page=1&limit=20&status=completed&fromDate=2024-01-01&toDate=2024-12-31",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "20"
+								},
+								{
+									"key": "status",
+									"value": "completed"
+								},
+								{
+									"key": "fromDate",
+									"value": "2024-01-01"
+								},
+								{
+									"key": "toDate",
+									"value": "2024-12-31"
+								}
+							]
+						},
+						"description": "Retrieve paginated list of payments"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Payment Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/payments/pay_1234567890",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{paymentId}}"
+							]
+						},
+						"description": "Get detailed information about a specific payment"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Payment",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"completed\",\n  \"metadata\": {\n    \"processedBy\": \"system\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/pay_1234567890",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{paymentId}}"
+							]
+						},
+						"description": "Update payment status or details"
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel Payment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Customer request\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/payments/pay_1234567890/cancel",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"payments",
+								"{{paymentId}}",
+								"cancel"
+							]
+						},
+						"description": "Cancel a pending payment"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Compliance",
+			"description": "Compliance validation and monitoring endpoints",
+			"item": [
+				{
+					"name": "Validate Compliance",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"entityType\": \"transaction\",\n  \"entityData\": {\n    \"amount\": 1000,\n    \"currency\": \"USD\",\n    \"recipient\": \"acc_1234567890\"\n  },\n  \"frameworks\": [\"PCI_DSS\", \"AML_BSA\"]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/compliance/validate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"compliance",
+								"validate"
+							]
+						},
+						"description": "Validate transaction or entity against compliance rules"
+					},
+					"response": []
+				},
+				{
+					"name": "List Compliance Violations",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/compliance/violations?status=open&framework=PCI_DSS&severity=high",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"compliance",
+								"violations"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "open"
+								},
+								{
+									"key": "framework",
+									"value": "PCI_DSS"
+								},
+								{
+									"key": "severity",
+									"value": "high"
+								}
+							]
+						},
+						"description": "Retrieve compliance violations with filtering"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Web3 & Cryptocurrency",
+			"description": "Cryptocurrency and blockchain operations",
+			"item": [
+				{
+					"name": "Get Crypto Balance",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/web3/balance?walletAddress=0x742d35Cc6634C0532925a3b8D47B87b7dE82b2F1&blockchain=ethereum",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"web3",
+								"balance"
+							],
+							"query": [
+								{
+									"key": "walletAddress",
+									"value": "0x742d35Cc6634C0532925a3b8D47B87b7dE82b2F1"
+								},
+								{
+									"key": "blockchain",
+									"value": "ethereum"
+								},
+								{
+									"key": "contractAddress",
+									"value": "0xa0b86a33e6b39eb79ce029c6adc257b1d5b7e0a1"
+								}
+							]
+						},
+						"description": "Get cryptocurrency balance for wallet"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Crypto Transaction",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fromAddress\": \"0x742d35Cc6634C0532925a3b8D47B87b7dE82b2F1\",\n  \"toAddress\": \"0x8ba1f109551bD432803012645Hac136c22b82b20\",\n  \"amount\": \"1000000000000000000\",\n  \"blockchain\": \"ethereum\",\n  \"gasPrice\": \"20000000000\",\n  \"gasLimit\": 21000\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/web3/transaction",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"web3",
+								"transaction"
+							]
+						},
+						"description": "Initiate a cryptocurrency transaction"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Integrations",
+			"description": "Third-party platform integration endpoints",
+			"item": [
+				{
+					"name": "Connect E-commerce Platform",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"platform\": \"shopify\",\n  \"storeUrl\": \"https://mystore.myshopify.com\",\n  \"credentials\": {\n    \"apiKey\": \"your_api_key\",\n    \"apiSecret\": \"your_api_secret\",\n    \"accessToken\": \"your_access_token\"\n  },\n  \"webhookUrl\": \"https://yourapp.com/webhooks/sovhr\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/integrations/ecommerce",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"integrations",
+								"ecommerce"
+							]
+						},
+						"description": "Connect Shopify, WooCommerce, or other e-commerce platforms"
+					},
+					"response": []
+				},
+				{
+					"name": "Connect POS System",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"provider\": \"square\",\n  \"locationId\": \"LOC1234567890\",\n  \"credentials\": {\n    \"applicationId\": \"your_app_id\",\n    \"accessToken\": \"your_access_token\",\n    \"environment\": \"sandbox\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/integrations/pos",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"integrations",
+								"pos"
+							]
+						},
+						"description": "Connect Square, Toast, or other POS systems"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Webhooks",
+			"description": "Webhook event delivery and management",
+			"item": [
+				{
+					"name": "List Webhook Events",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/webhooks/events?status=delivered&eventType=payment.completed",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"webhooks",
+								"events"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "delivered"
+								},
+								{
+									"key": "eventType",
+									"value": "payment.completed"
+								}
+							]
+						},
+						"description": "Retrieve webhook events with delivery status"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Reports",
+			"description": "Report generation and retrieval",
+			"item": [
+				{
+					"name": "Generate Compliance Report",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reportType\": \"compliance_summary\",\n  \"dateRange\": {\n    \"startDate\": \"2024-01-01\",\n    \"endDate\": \"2024-12-31\"\n  },\n  \"frameworks\": [\"PCI_DSS\", \"AML_BSA\"],\n  \"format\": \"pdf\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/reports/generate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"reports",
+								"generate"
+							]
+						},
+						"description": "Generate compliance or financial reports"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Report Status",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/reports/rpt_1234567890",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"reports",
+								"{{reportId}}"
+							]
+						},
+						"description": "Check report status and download generated report"
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Set default base URL",
+					"if (!pm.environment.get('baseUrl')) {",
+					"    pm.environment.set('baseUrl', 'https://api.sovhr.financial/v1');",
+					"}",
+					"",
+					"// Environment variables for testing",
+					"// pm.environment.set('accessToken', 'your_jwt_token');",
+					"// pm.environment.set('refreshToken', 'your_refresh_token');",
+					"// pm.environment.set('paymentId', 'pay_1234567890');",
+					"// pm.environment.set('reportId', 'rpt_1234567890');"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://api.sovhr.financial/v1",
+			"type": "string"
+		},
+		{
+			"key": "accessToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "refreshToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "paymentId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "reportId",
+			"value": "",
+			"type": "string"
+		}
+	]
+}

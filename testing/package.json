@@ -1,0 +1,58 @@
+{
+  "name": "sovr-testing-suite",
+  "version": "1.0.0",
+  "description": "Comprehensive testing suite for SOVR Financial Platform",
+  "main": "index.js",
+  "scripts": {
+    "test": "jest --coverage --testTimeout=60000",
+    "test:unit": "jest --coverage --testMatch=\"**/unit/**/*.test.ts\" --testTimeout=30000",
+    "test:integration": "jest --coverage --testMatch=\"**/integration/**/*.test.ts\" --testTimeout=60000",
+    "test:security": "jest --coverage --testMatch=\"**/security/**/*.test.ts\" --testTimeout=30000",
+    "test:compliance": "jest --coverage --testMatch=\"**/compliance/**/*.test.ts\" --testTimeout=60000",
+    "test:contracts": "jest --coverage --testMatch=\"**/contracts/**/*.test.ts\" --testTimeout=60000",
+    "test:database": "jest --coverage --testMatch=\"**/database/**/*.test.ts\" --testTimeout=60000",
+    "test:e2e": "cypress run --spec \"**/*.cy.ts\"",
+    "test:e2e:open": "cypress open",
+    "test:load": "k6 run --out json=/workspace/testing/reports/load-test-results.json config/k6/load-test.js",
+    "test:stress": "k6 run --out json=/workspace/testing/reports/stress-test-results.json config/k6/stress-test.js",
+    "test:spike": "k6 run --out json=/workspace/testing/reports/spike-test-results.json config/k6/spike-test.js",
+    "test:security:zap": "bash scripts/security/zap-scan.sh",
+    "test:security:owasp": "bash scripts/security/owasp-tests.sh",
+    "test:chaos": "bash scripts/chaos/chaos-tests.sh",
+    "test:all": "npm run test:unit && npm run test:integration && npm run test:security && npm run test:compliance && npm run test:contracts && npm run test:database && npm run test:e2e && npm run test:load && npm run test:security:zap",
+    "report:coverage": "jest --coverage && npx nyc report --reporter=html --reporter=text",
+    "report:generate": "node scripts/generate-reports.js"
+  },
+  "keywords": [
+    "sovr",
+    "financial",
+    "testing",
+    "blockchain",
+    "payment"
+  ],
+  "author": "SOVR Financial Platform Team",
+  "license": "MIT",
+  "dependencies": {
+    "@types/jest": "^29.5.12",
+    "@types/node": "^20.11.19",
+    "@typescript-eslint/eslint-plugin": "^6.21.0",
+    "@typescript-eslint/parser": "^6.21.0",
+    "axios": "^1.6.7",
+    "cypress": "^13.6.6",
+    "eslint": "^8.56.0",
+    "jest": "^29.7.0",
+    "k6": "^0.47.0",
+    "nyc": "^15.1.0",
+    "pactum": "^3.6.5",
+    "supertest": "^6.3.4",
+    "ts-jest": "^29.1.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "playwright": "^1.42.1",
+    "wdio-chromedriver-service": "^8.1.1",
+    "webdriverio": "^8.29.2"
+  }
+}

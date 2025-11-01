@@ -1,0 +1,1210 @@
+openapi: 3.0.3
+info:
+  title: SOVR Financial Platform API
+  description: |
+    Comprehensive financial platform API providing payment processing, compliance management, 
+    Web3 integration, and multi-platform connectivity.
+    
+    ## Key Features
+    - Payment Processing & Settlement
+    - Real-time Compliance Validation
+    - Web3 & Cryptocurrency Support
+    - E-commerce Platform Integration
+    - POS System Connectivity
+    - Risk Assessment & Fraud Detection
+    - Regulatory Reporting
+    - Multi-currency Support
+    
+    ## Authentication
+    All API endpoints require authentication via JWT bearer tokens or API keys.
+    
+    ## Rate Limiting
+    - Standard tier: 1000 requests/hour
+    - Enterprise tier: 10000 requests/hour
+    - Custom: Contact support
+    
+    ## Versioning
+    This API uses URL versioning (e.g., /v1/payments)
+    
+    ## Support
+    - Email: api-support@sovhr.financial
+    - Documentation: https://docs.sovhr.financial
+    - Status Page: https://status.sovhr.financial
+  version: 1.0.0
+  contact:
+    name: SOVR API Support
+    email: api-support@sovhr.financial
+    url: https://docs.sovhr.financial
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://api.sovhr.financial/v1
+    description: Production server
+  - url: https://sandbox-api.sovhr.financial/v1
+    description: Sandbox server for testing
+
+security:
+  - BearerAuth: []
+  - ApiKeyAuth: []
+
+paths:
+  # Authentication Endpoints
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: User login
+      description: Authenticate user and receive JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                password:
+                  type: string
+                  format: password
+                  example: "SecurePassword123!"
+                twoFactorCode:
+                  type: string
+                  description: Required if 2FA is enabled
+                  example: "123456"
+      responses:
+        '200':
+          description: Successfully authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      accessToken:
+                        type: string
+                        example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                      refreshToken:
+                        type: string
+                        example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                      expiresIn:
+                        type: integer
+                        example: 3600
+                      user:
+                        $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /auth/refresh:
+    post:
+      tags:
+        - Authentication
+      summary: Refresh access token
+      description: Exchange refresh token for new access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - refreshToken
+              properties:
+                refreshToken:
+                  type: string
+                  example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+      responses:
+        '200':
+          description: Token refreshed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      accessToken:
+                        type: string
+                      expiresIn:
+                        type: integer
+                        example: 3600
+
+  # Payment Processing
+  /payments:
+    post:
+      tags:
+        - Payments
+      summary: Create payment
+      description: Process a new payment transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentRequest'
+      responses:
+        '201':
+          description: Payment created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+
+    get:
+      tags:
+        - Payments
+      summary: List payments
+      description: Retrieve paginated list of payments
+      parameters:
+        - name: page
+          in: query
+          description: Page number
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          description: Number of items per page
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: status
+          in: query
+          description: Filter by payment status
+          schema:
+            type: string
+            enum: [pending, processing, completed, failed, cancelled]
+        - name: fromDate
+          in: query
+          description: Filter payments from date (ISO 8601)
+          schema:
+            type: string
+            format: date
+        - name: toDate
+          in: query
+          description: Filter payments to date (ISO 8601)
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: List of payments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      payments:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Payment'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+
+  /payments/{paymentId}:
+    get:
+      tags:
+        - Payments
+      summary: Get payment details
+      description: Retrieve detailed information about a specific payment
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          description: Payment ID
+          schema:
+            type: string
+            example: "pay_1234567890"
+      responses:
+        '200':
+          description: Payment details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Payment'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    put:
+      tags:
+        - Payments
+      summary: Update payment
+      description: Update payment status or details
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          description: Payment ID
+          schema:
+            type: string
+            example: "pay_1234567890"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentUpdate'
+      responses:
+        '200':
+          description: Payment updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Payment'
+
+  /payments/{paymentId}/cancel:
+    post:
+      tags:
+        - Payments
+      summary: Cancel payment
+      description: Cancel a pending payment
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          description: Payment ID
+          schema:
+            type: string
+            example: "pay_1234567890"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  description: Reason for cancellation
+                  example: "Customer request"
+      responses:
+        '200':
+          description: Payment cancelled successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Payment'
+
+  # Compliance Endpoints
+  /compliance/validate:
+    post:
+      tags:
+        - Compliance
+      summary: Validate compliance
+      description: Validate transaction or entity against compliance rules
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - entityType
+                - entityData
+              properties:
+                entityType:
+                  type: string
+                  enum: [transaction, account, user, merchant]
+                  example: transaction
+                entityData:
+                  type: object
+                  description: Data to validate
+                  example:
+                    amount: 1000
+                    currency: "USD"
+                    recipient: "acc_1234567890"
+                frameworks:
+                  type: array
+                  description: Specific compliance frameworks to check
+                  items:
+                    type: string
+                    enum: [PCI_DSS, AML_BSA, SOX, MICA, GDPR, DORA]
+                  example: ["PCI_DSS", "AML_BSA"]
+      responses:
+        '200':
+          description: Compliance validation completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      isCompliant:
+                        type: boolean
+                        example: true
+                      violations:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ComplianceViolation'
+                      score:
+                        type: number
+                        format: float
+                        minimum: 0
+                        maximum: 100
+                        example: 95.5
+                      checkedFrameworks:
+                        type: array
+                        items:
+                          type: string
+
+  /compliance/violations:
+    get:
+      tags:
+        - Compliance
+      summary: List compliance violations
+      description: Retrieve compliance violations with filtering
+      parameters:
+        - name: status
+          in: query
+          description: Filter by violation status
+          schema:
+            type: string
+            enum: [open, resolved, escalated]
+            default: open
+        - name: framework
+          in: query
+          description: Filter by compliance framework
+          schema:
+            type: string
+            enum: [PCI_DSS, AML_BSA, SOX, MICA, GDPR, DORA]
+        - name: severity
+          in: query
+          description: Filter by severity level
+          schema:
+            type: string
+            enum: [low, medium, high, critical]
+      responses:
+        '200':
+          description: List of violations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      violations:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ComplianceViolation'
+                      summary:
+                        type: object
+                        properties:
+                          total:
+                            type: integer
+                          byStatus:
+                            type: object
+                          byFramework:
+                            type: object
+                          bySeverity:
+                            type: object
+
+  # Web3 & Crypto Endpoints
+  /web3/balance:
+    get:
+      tags:
+        - Web3
+      summary: Get cryptocurrency balance
+      description: Retrieve balance for cryptocurrency wallet
+      parameters:
+        - name: walletAddress
+          in: query
+          required: true
+          description: Wallet address
+          schema:
+            type: string
+            example: "0x742d35Cc6634C0532925a3b8D47B87b7dE82b2F1"
+        - name: blockchain
+          in: query
+          required: true
+          description: Blockchain network
+          schema:
+            type: string
+            enum: [ethereum, polygon, arbitrum, optimism, base]
+            example: ethereum
+        - name: contractAddress
+          in: query
+          description: ERC-20 token contract address (optional)
+          schema:
+            type: string
+            example: "0xa0b86a33e6b39eb79ce029c6adc257b1d5b7e0a1"
+      responses:
+        '200':
+          description: Wallet balance retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      balance:
+                        type: string
+                        example: "1.23456789"
+                      balanceInUSD:
+                        type: number
+                        format: float
+                        example: 2850.75
+                      currency:
+                        type: string
+                        example: "ETH"
+                      lastUpdated:
+                        type: string
+                        format: date-time
+
+  /web3/transaction:
+    post:
+      tags:
+        - Web3
+      summary: Create crypto transaction
+      description: Initiate a cryptocurrency transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CryptoTransaction'
+      responses:
+        '202':
+          description: Transaction initiated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      transactionId:
+                        type: string
+                        example: "tx_1234567890"
+                      status:
+                        type: string
+                        enum: [pending, broadcasting, confirmed, failed]
+                        example: pending
+                      estimatedConfirmationTime:
+                        type: integer
+                        example: 120
+
+  # Integration Endpoints
+  /integrations/ecommerce:
+    post:
+      tags:
+        - Integrations
+      summary: Connect e-commerce platform
+      description: Connect Shopify, WooCommerce, or other e-commerce platforms
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - platform
+                - credentials
+              properties:
+                platform:
+                  type: string
+                  enum: [shopify, woocommerce, magento, bigcommerce]
+                  example: shopify
+                storeUrl:
+                  type: string
+                  format: uri
+                  example: "https://mystore.myshopify.com"
+                credentials:
+                  type: object
+                  properties:
+                    apiKey:
+                      type: string
+                    apiSecret:
+                      type: string
+                    accessToken:
+                      type: string
+                webhookUrl:
+                  type: string
+                  format: uri
+                  description: Your webhook endpoint for receiving events
+                  example: "https://yourapp.com/webhooks/sovhr"
+      responses:
+        '201':
+          description: Platform connected successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      integrationId:
+                        type: string
+                        example: "int_1234567890"
+                      status:
+                        type: string
+                        enum: [active, pending_verification, error]
+                        example: pending_verification
+                      setupUrl:
+                        type: string
+                        format: uri
+                        description: URL for completing platform-specific setup
+
+  /integrations/pos:
+    post:
+      tags:
+        - Integrations
+      summary: Connect POS system
+      description: Connect Square, Toast, or other POS systems
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - provider
+                - locationId
+              properties:
+                provider:
+                  type: string
+                  enum: [square, toast, clover]
+                  example: square
+                locationId:
+                  type: string
+                  example: "LOC1234567890"
+                credentials:
+                  type: object
+                  properties:
+                    applicationId:
+                      type: string
+                    accessToken:
+                      type: string
+                    environment:
+                      type: string
+                      enum: [sandbox, production]
+                      default: sandbox
+      responses:
+        '201':
+          description: POS system connected
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      connectionId:
+                        type: string
+                        example: "conn_1234567890"
+                      status:
+                        type: string
+                        example: active
+
+  # Webhook Endpoints
+  /webhooks/events:
+    get:
+      tags:
+        - Webhooks
+      summary: List webhook events
+      description: Retrieve list of webhook events with delivery status
+      parameters:
+        - name: status
+          in: query
+          description: Filter by delivery status
+          schema:
+            type: string
+            enum: [pending, delivered, failed]
+        - name: eventType
+          in: query
+          description: Filter by event type
+          schema:
+            type: string
+            enum: [payment.completed, payment.failed, compliance.violation, user.created]
+      responses:
+        '200':
+          description: List of webhook events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      events:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/WebhookEvent'
+                      summary:
+                        type: object
+                        properties:
+                          total:
+                            type: integer
+                          pending:
+                            type: integer
+                          delivered:
+                            type: integer
+                          failed:
+                            type: integer
+
+  # Reporting Endpoints
+  /reports/generate:
+    post:
+      tags:
+        - Reports
+      summary: Generate compliance report
+      description: Generate compliance or financial reports
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reportType
+                - dateRange
+              properties:
+                reportType:
+                  type: string
+                  enum: [compliance_summary, transaction_report, risk_assessment, regulatory_filing]
+                  example: compliance_summary
+                dateRange:
+                  type: object
+                  properties:
+                    startDate:
+                      type: string
+                      format: date
+                    endDate:
+                      type: string
+                      format: date
+                frameworks:
+                  type: array
+                  items:
+                    type: string
+                    enum: [PCI_DSS, AML_BSA, SOX, MICA, GDPR, DORA]
+                format:
+                  type: string
+                  enum: [pdf, json, csv, xlsx]
+                  default: pdf
+      responses:
+        '202':
+          description: Report generation started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      reportId:
+                        type: string
+                        example: "rpt_1234567890"
+                      status:
+                        type: string
+                        enum: [pending, processing, completed, failed]
+                        example: pending
+                      downloadUrl:
+                        type: string
+                        format: uri
+                        description: URL to download report when ready
+
+  /reports/{reportId}:
+    get:
+      tags:
+        - Reports
+      summary: Get report status
+      description: Check status and download generated report
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "rpt_1234567890"
+      responses:
+        '200':
+          description: Report information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      reportId:
+                        type: string
+                      status:
+                        type: string
+                      createdAt:
+                        type: string
+                        format: date-time
+                      completedAt:
+                        type: string
+                        format: date-time
+                      downloadUrl:
+                        type: string
+                        format: uri
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT access token
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API key for server-to-server authentication
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "usr_1234567890"
+        email:
+          type: string
+          format: email
+          example: user@example.com
+        name:
+          type: string
+          example: "John Doe"
+        role:
+          type: string
+          enum: [admin, merchant, user]
+        createdAt:
+          type: string
+          format: date-time
+        lastLogin:
+          type: string
+          format: date-time
+
+    PaymentRequest:
+      type: object
+      required:
+        - amount
+        - currency
+        - paymentMethod
+      properties:
+        amount:
+          type: number
+          format: float
+          minimum: 0.01
+          description: Payment amount
+          example: 99.99
+        currency:
+          type: string
+          description: Three-letter currency code
+          example: "USD"
+        paymentMethod:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [card, bank_transfer, crypto, wallet]
+              example: card
+            token:
+              type: string
+              description: Payment method token from client
+              example: "pm_1234567890"
+            cardId:
+              type: string
+              description: Saved card ID (if using saved payment method)
+              example: "card_1234567890"
+        description:
+          type: string
+          description: Payment description
+          example: "Purchase of premium subscription"
+        metadata:
+          type: object
+          description: Additional metadata
+          example:
+            orderId: "ord_1234567890"
+            customerId: "cust_1234567890"
+        customerId:
+          type: string
+          description: Customer ID
+          example: "cust_1234567890"
+        merchantId:
+          type: string
+          description: Merchant ID
+          example: "mrc_1234567890"
+        reference:
+          type: string
+          description: External reference ID
+          example: "INV-2024-001"
+
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "pay_1234567890"
+        amount:
+          type: number
+          format: float
+          example: 99.99
+        currency:
+          type: string
+          example: "USD"
+        status:
+          type: string
+          enum: [pending, processing, completed, failed, cancelled, refunded]
+          example: completed
+        paymentMethod:
+          type: object
+          properties:
+            type:
+              type: string
+            last4:
+              type: string
+              example: "4242"
+            brand:
+              type: string
+              example: "visa"
+        description:
+          type: string
+        metadata:
+          type: object
+        customerId:
+          type: string
+        merchantId:
+          type: string
+        reference:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        processedAt:
+          type: string
+          format: date-time
+        failureReason:
+          type: string
+          description: Reason for failure (if applicable)
+        fee:
+          type: number
+          format: float
+          description: Processing fee
+          example: 2.99
+
+    PaymentUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, processing, completed, failed, cancelled]
+          description: New payment status
+        metadata:
+          type: object
+          description: Updated metadata
+
+    ComplianceViolation:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "cv_1234567890"
+        framework:
+          type: string
+          enum: [PCI_DSS, AML_BSA, SOX, MICA, GDPR, DORA]
+          example: "PCI_DSS"
+        ruleId:
+          type: string
+          example: "PCI-DSS-3.4"
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+          example: "high"
+        title:
+          type: string
+          example: "Credit card data not encrypted"
+        description:
+          type: string
+        entityType:
+          type: string
+          example: "transaction"
+        entityId:
+          type: string
+          example: "pay_1234567890"
+        status:
+          type: string
+          enum: [open, resolved, escalated]
+          example: "open"
+        resolvedAt:
+          type: string
+          format: date-time
+        resolution:
+          type: string
+          description: How the violation was resolved
+        createdAt:
+          type: string
+          format: date-time
+
+    CryptoTransaction:
+      type: object
+      required:
+        - fromAddress
+        - toAddress
+        - amount
+        - blockchain
+      properties:
+        fromAddress:
+          type: string
+          example: "0x742d35Cc6634C0532925a3b8D47B87b7dE82b2F1"
+        toAddress:
+          type: string
+          example: "0x8ba1f109551bD432803012645Hac136c22b82b20"
+        amount:
+          type: string
+          description: Amount in smallest unit (wei for ETH)
+          example: "1000000000000000000"
+        blockchain:
+          type: string
+          enum: [ethereum, polygon, arbitrum, optimism, base]
+          example: ethereum
+        gasPrice:
+          type: string
+          description: Gas price in wei
+          example: "20000000000"
+        gasLimit:
+          type: integer
+          description: Gas limit
+          example: 21000
+        data:
+          type: string
+          description: Transaction data payload
+          example: "0x"
+        tokenAddress:
+          type: string
+          description: ERC-20 token contract address (for token transfers)
+
+    WebhookEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "wh_1234567890"
+        eventType:
+          type: string
+          example: "payment.completed"
+        data:
+          type: object
+          description: Event payload
+        status:
+          type: string
+          enum: [pending, delivered, failed, retrying]
+          example: "delivered"
+        attempts:
+          type: integer
+          example: 1
+        nextRetryAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        deliveredAt:
+          type: string
+          format: date-time
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          example: 100
+        pages:
+          type: integer
+          example: 5
+
+  responses:
+    BadRequestError:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    example: "BAD_REQUEST"
+                  message:
+                    type: string
+                    example: "Invalid request parameters"
+                  details:
+                    type: object
+
+    UnauthorizedError:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    example: "UNAUTHORIZED"
+                  message:
+                    type: string
+                    example: "Invalid or expired token"
+
+    NotFoundError:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    example: "NOT_FOUND"
+                  message:
+                    type: string
+                    example: "Resource not found"
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    example: "INTERNAL_ERROR"
+                  message:
+                    type: string
+                    example: "An unexpected error occurred"
+
+tags:
+  - name: Authentication
+    description: User authentication and session management
+  - name: Payments
+    description: Payment processing and management
+  - name: Compliance
+    description: Compliance validation and monitoring
+  - name: Web3
+    description: Cryptocurrency and blockchain operations
+  - name: Integrations
+    description: Third-party platform integrations
+  - name: Webhooks
+    description: Webhook event delivery and management
+  - name: Reports
+    description: Report generation and retrieval

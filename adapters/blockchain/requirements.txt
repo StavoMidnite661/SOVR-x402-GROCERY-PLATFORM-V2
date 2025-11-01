@@ -1,0 +1,33 @@
+# Blockchain Adapters Dependencies
+
+# Core dependencies
+asyncio-mqtt>=0.16.1
+aiohttp>=3.9.0
+asyncio
+
+# Ethereum/Web3 dependencies
+web3>=6.15.0
+eth-account>=0.12.0
+hexbytes>=1.2.1
+
+# Solana dependencies
+solders>=0.21.0
+
+# Bitcoin dependencies
+bitcore-python>=0.8.0
+ecdsa>=0.18.0
+
+# Utility dependencies
+python-dotenv>=1.0.0
+pydantic>=2.5.0
+jsonschema>=4.20.0
+
+# Testing dependencies (optional)
+pytest>=7.4.0
+pytest-asyncio>=0.23.0
+pytest-mock>=3.12.0
+
+# Development dependencies (optional)
+black>=23.12.0
+flake8>=7.0.0
+mypy>=1.8.0

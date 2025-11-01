@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # Development database
+  postgres-dev:
+    image: postgres:13-alpine
+    environment:
+      POSTGRES_DB: transaction_db_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    networks:
+      - dev-network
+    restart: unless-stopped
+
+  # Development Redis
+  redis-dev:
+    image: redis:6-alpine
+    ports:
+      - "6380:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_dev_data:/data
+    networks:
+      - dev-network
+    restart: unless-stopped
+
+  # Development RabbitMQ
+  rabbitmq-dev:
+    image: rabbitmq:3.8-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    volumes:
+      - rabbitmq_dev_data:/var/lib/rabbitmq
+    networks:
+      - dev-network
+    restart: unless-stopped
+
+  # Main application (development mode)
+  transaction-service-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3001:3001"
+      - "9229:9229" # Node.js debugging port
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+      - DATABASE_URL=postgresql://postgres:password@postgres-dev:5432/transaction_db_dev
+      - REDIS_URL=redis://redis-dev:6379
+      - RABBITMQ_URL=amqp://rabbitmq-dev:5672
+      - JWT_SECRET=your-development-secret-key
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+      - LOG_LEVEL=debug
+    depends_on:
+      - postgres-dev
+      - redis-dev
+      - rabbitmq-dev
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - ./logs:/app/logs
+    networks:
+      - dev-network
+    restart: unless-stopped
+    command: npm run dev
+    profiles:
+      - app
+
+volumes:
+  postgres_dev_data:
+    driver: local
+  redis_dev_data:
+    driver: local
+  rabbitmq_dev_data:
+    driver: local
+
+networks:
+  dev-network:
+    driver: bridge

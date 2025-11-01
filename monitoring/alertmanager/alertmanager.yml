@@ -1,0 +1,249 @@
+global:
+  smtp_smarthost: 'smtp.gmail.com:587'
+  smtp_from: 'alerts@company.com'
+  smtp_auth_username: 'alerts@company.com'
+  smtp_auth_password: 'your-smtp-password'
+
+route:
+  group_by: ['alertname', 'cluster', 'service']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 1h
+  receiver: 'default'
+  routes:
+    # Critical alerts - immediate escalation
+    - match:
+        severity: critical
+      receiver: 'critical-alerts'
+      group_wait: 0s
+      repeat_interval: 15m
+      continue: true
+
+    # Financial alerts - special handling
+    - match:
+        category: financial
+      receiver: 'financial-team'
+      group_wait: 30s
+      repeat_interval: 30m
+
+    # Security alerts - immediate response
+    - match:
+        category: security
+      receiver: 'security-team'
+      group_wait: 0s
+      repeat_interval: 15m
+      continue: true
+
+    # Compliance alerts
+    - match:
+        category: compliance
+      receiver: 'compliance-team'
+      group_wait: 1m
+      repeat_interval: 1h
+
+    # Infrastructure warnings
+    - match:
+        severity: warning
+      receiver: 'operations-team'
+      group_wait: 5m
+      repeat_interval: 2h
+
+# Escalation routes
+  - match:
+      category: financial
+    routes:
+      # Level 1: Send to on-call engineer
+      - receiver: 'on-call-engineer'
+        match:
+          severity: critical
+        continue: true
+      # Level 2: Send to team lead
+      - receiver: 'team-lead'
+        match:
+          severity: critical
+          escalation_level: 2
+        continue: true
+      # Level 3: Send to department head
+      - receiver: 'department-head'
+        match:
+          severity: critical
+          escalation_level: 3
+
+# Inhibition rules
+inhibit_rules:
+  # Inhibit warning alerts if critical alert is firing
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'instance']
+
+  # Inhibit financial warnings if critical financial alert is firing
+  - source_match:
+      severity: 'critical'
+      category: 'financial'
+    target_match:
+      category: 'financial'
+      severity: 'warning'
+
+# Receivers configuration
+receivers:
+  - name: 'default'
+    email_configs:
+      - to: 'ops-team@company.com'
+        subject: '[Alert] {{ .GroupLabels.alertname }}'
+        body: |
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Labels: {{ range .Labels.SortedPairs }} - {{ .Name }}: {{ .Value }}{{ end }}
+          {{ end }}
+
+  - name: 'critical-alerts'
+    # Slack
+    slack_configs:
+      - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
+        channel: '#alerts-critical'
+        title: '🚨 CRITICAL ALERT'
+        text: |
+          {{ range .Alerts }}
+          *Alert:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          *Severity:* {{ .Labels.severity }}
+          *Instance:* {{ .Labels.instance }}
+          {{ end }}
+        color: 'danger'
+    # PagerDuty
+    pagerduty_configs:
+      - routing_key: 'YOUR-PAGERDUTY-INTEGRATION-KEY'
+        description: '{{ .GroupLabels.alertname }} - Critical Alert'
+    # Email
+    email_configs:
+      - to: 'critical-alerts@company.com'
+        subject: '🚨 CRITICAL: {{ .GroupLabels.alertname }}'
+        body: |
+          CRITICAL ALERT DETECTED
+          
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Severity: {{ .Labels.severity }}
+          Time: {{ .StartsAt }}
+          {{ end }}
+    # SMS
+    webhook_configs:
+      - url: 'http://sms-service:8080/send'
+        send_resolved: true
+
+  - name: 'financial-team'
+    slack_configs:
+      - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
+        channel: '#alerts-financial'
+        title: '💰 Financial Alert'
+        text: |
+          {{ range .Alerts }}
+          *Financial Alert:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          *Impact:* {{ .Labels.impact | default "Unknown" }}
+          {{ end }}
+        color: 'warning'
+    email_configs:
+      - to: 'finance-team@company.com'
+        subject: '💰 Financial Alert: {{ .GroupLabels.alertname }}'
+        body: |
+          Financial Alert Details:
+          
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          {{ if .Labels.account_id }}Account: {{ .Labels.account_id }}{{ end }}
+          {{ if .Labels.transaction_id }}Transaction: {{ .Labels.transaction_id }}{{ end }}
+          {{ end }}
+    opsgenie_configs:
+      - api_key: 'YOUR-OPSGENIE-API-KEY'
+        message: 'Financial Alert: {{ .GroupLabels.alertname }}'
+
+  - name: 'security-team'
+    slack_configs:
+      - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
+        channel: '#security-alerts'
+        title: '🔒 Security Alert'
+        text: |
+          {{ range .Alerts }}
+          *SECURITY ALERT:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          *Severity:* {{ .Labels.severity }}
+          *Source IP:* {{ .Labels.source_ip | default "Unknown" }}
+          {{ end }}
+        color: 'danger'
+    email_configs:
+      - to: 'security-team@company.com'
+        subject: '🔒 SECURITY ALERT: {{ .GroupLabels.alertname }}'
+        body: |
+          SECURITY INCIDENT DETECTED
+          
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Time: {{ .StartsAt }}
+          {{ end }}
+    pagerduty_configs:
+      - routing_key: 'YOUR-PAGERDUTY-SECURITY-KEY'
+        description: 'Security Incident: {{ .GroupLabels.alertname }}'
+
+  - name: 'compliance-team'
+    email_configs:
+      - to: 'compliance-team@company.com'
+        subject: '📋 Compliance Alert: {{ .GroupLabels.alertname }}'
+        body: |
+          Compliance Alert:
+          
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Check Type: {{ .Labels.check_type | default "Unknown" }}
+          {{ end }}
+    slack_configs:
+      - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
+        channel: '#compliance-alerts'
+        title: '📋 Compliance Alert'
+        text: |
+          {{ range .Alerts }}
+          *Compliance Alert:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          {{ end }}
+
+  - name: 'operations-team'
+    email_configs:
+      - to: 'ops-team@company.com'
+        subject: '⚠️ Infrastructure Alert: {{ .GroupLabels.alertname }}'
+        body: |
+          Infrastructure Alert:
+          
+          {{ range .Alerts }}
+          Alert: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
+          Instance: {{ .Labels.instance }}
+          {{ end }}
+
+  - name: 'on-call-engineer'
+    pagerduty_configs:
+      - routing_key: 'YOUR-PAGERDUTY-ONCALL-KEY'
+        description: 'On-Call Escalation: {{ .GroupLabels.alertname }}'
+
+  - name: 'team-lead'
+    slack_configs:
+      - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
+        channel: '#team-leads'
+        title: 'Escalation: Team Lead Alert'
+        text: 'Alert escalated to team lead: {{ .GroupLabels.alertname }}'
+
+  - name: 'department-head'
+    email_configs:
+      - to: 'dept-heads@company.com'
+        subject: 'Escalation: Department Head Alert'
+        body: 'Alert escalated to department head: {{ .GroupLabels.alertname }}'
+
+# Templates for custom formatting
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'

@@ -1,0 +1,169 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'production'
+    datacenter: 'primary'
+
+rule_files:
+  - "alert_rules.yml"
+  - "recording_rules.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # API Gateway metrics
+  - job_name: 'api-gateway'
+    static_configs:
+      - targets: ['api-gateway:3000']
+    metrics_path: /metrics
+    scrape_interval: 5s
+
+  # Account Service metrics
+  - job_name: 'account-service'
+    static_configs:
+      - targets: ['account-service:3001']
+    metrics_path: /metrics
+    scrape_interval: 5s
+
+  # Transaction Service metrics
+  - job_name: 'transaction-service'
+    static_configs:
+      - targets: ['transaction-service:3002']
+    metrics_path: /metrics
+    scrape_interval: 5s
+
+  # Wallet Service metrics
+  - job_name: 'wallet-service'
+    static_configs:
+      - targets: ['wallet-service:3003']
+    metrics_path: /metrics
+    scrape_interval: 5s
+
+  # Compliance Service metrics
+  - job_name: 'compliance-service'
+    static_configs:
+      - targets: ['compliance-service:3004']
+    metrics_path: /metrics
+    scrape_interval: 5s
+
+  # Node Exporter for infrastructure metrics
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+    scrape_interval: 10s
+
+  # cAdvisor for container metrics
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+    scrape_interval: 10s
+
+  # Custom financial metrics exporter
+  - job_name: 'financial-exporter'
+    static_configs:
+      - targets: ['financial-exporter:8080']
+    metrics_path: /metrics
+    scrape_interval: 10s
+
+  # Custom blockchain metrics exporter
+  - job_name: 'blockchain-exporter'
+    static_configs:
+      - targets: ['blockchain-exporter:8081']
+    metrics_path: /metrics
+    scrape_interval: 15s
+
+  # Redis exporter
+  - job_name: 'redis-exporter'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+    scrape_interval: 10s
+
+  # PostgreSQL exporter
+  - job_name: 'postgres-exporter'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+    scrape_interval: 10s
+
+  # Elasticsearch exporter
+  - job_name: 'elasticsearch-exporter'
+    static_configs:
+      - targets: ['elasticsearch-exporter:9114']
+    scrape_interval: 10s
+
+  # Blackbox exporter for endpoint monitoring
+  - job_name: 'blackbox'
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+        - https://api-gateway/health
+        - https://api-gateway/api/v1/accounts/health
+        - https://api-gateway/api/v1/transactions/health
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  # MySQL exporter
+  - job_name: 'mysql-exporter'
+    static_configs:
+      - targets: ['mysql-exporter:9104']
+    scrape_interval: 10s
+
+  # Nginx exporter
+  - job_name: 'nginx-exporter'
+    static_configs:
+      - targets: ['nginx-exporter:9113']
+    scrape_interval: 10s
+
+  # Jaeger metrics
+  - job_name: 'jaeger'
+    static_configs:
+      - targets: ['jaeger:14269']
+    scrape_interval: 15s
+
+  # AlertManager metrics
+  - job_name: 'alertmanager'
+    static_configs:
+      - targets: ['alertmanager:9093']
+    scrape_interval: 15s
+
+  # Grafana metrics
+  - job_name: 'grafana'
+    static_configs:
+      - targets: ['grafana:3000']
+    scrape_interval: 15s
+
+# Remote write configuration for long-term storage
+remote_write:
+  - url: "http://thanos-store:10902/api/v1/receive"
+    queue_config:
+      max_samples_per_send: 1000
+      max_shards: 200
+      capacity: 2500
+    write_relabel_configs:
+      - source_labels: [__name__]
+        regex: '.*'
+        target_label: cluster
+        replacement: 'production'
+
+# Remote read configuration
+remote_read:
+  - url: "http://thanos-store:10902/api/v1/query"
+    read_recent: true
+    required_matchers:
+      - job: "financial-exporter"

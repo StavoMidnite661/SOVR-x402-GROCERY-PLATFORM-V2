@@ -1,0 +1,214 @@
+version: '3.8'
+
+services:
+  # Security Event Management
+  siem-correlator:
+    image: security/siem:latest
+    container_name: siem-correlator
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./config:/etc/siem/config
+      - ./rules:/etc/siem/rules
+      - siem_data:/var/lib/siem
+    environment:
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+      - REDIS_URL=redis://redis:6379
+      - KAFKA_BROKERS=kafka:9092
+    networks:
+      - security
+      - monitoring
+
+  # Wazuh Manager for SIEM
+  wazuh-manager:
+    image: wazuh/wazuh-manager:4.6.0
+    container_name: wazuh-manager
+    ports:
+      - "1514:1514/udp"
+      - "1515:1515/tcp"
+      - "514:514/udp"
+      - "514:514/tcp"
+      - "1516:1516/tcp"
+    volumes:
+      - wazuh_data:/var/ossec/data
+      - wazuh_logs:/var/ossec/logs
+      - wazuh_etc:/var/ossec/etc
+    environment:
+      - INDEXER_URL=https://elasticsearch:9200
+      - INDEXER_USERNAME=elastic
+      - INDEXER_PASSWORD=changeme
+    networks:
+      - security
+
+  # Wazuh Indexer
+  wazuh-indexer:
+    image: wazuh/wazuh-indexer:4.6.0
+    container_name: wazuh-indexer
+    ports:
+      - "9200:9200"
+    volumes:
+      - wazuh_indexer_data:/usr/share/wazuh-indexer/data
+      - wazuh_indexer_logs:/usr/share/wazuh-indexer/logs
+    environment:
+      - cluster.initial_master_nodes=node-1,node-2
+      - discovery.seed_hosts=node-1,node-2
+      - ELASTIC_PASSWORD=changeme
+      - xpack.security.enabled=false
+    networks:
+      - security
+
+  # Wazuh Dashboard
+  wazuh-dashboard:
+    image: wazuh/wazuh-dashboard:4.6.0
+    container_name: wazuh-dashboard
+    ports:
+      - "443:443"
+    volumes:
+      - wazuh_dashboard_data:/usr/share/wazuh-dashboard/data
+      - wazuh_dashboard_logs:/usr/share/wazuh-dashboard/logs
+    environment:
+      - ELASTICSEARCH_HOSTS=https://elasticsearch:9200
+      - ELASTICSEARCH_USERNAME=elastic
+      - ELASTICSEARCH_PASSWORD=changeme
+      - WAZUH_API_URL=https://wazuh-manager:55000
+      - WAZUH_API_USERNAME=admin
+      - WAZUH_API_PASSWORD=admin
+    networks:
+      - security
+
+  # Falco for runtime security
+  falco:
+    image: falcosecurity/falco:0.36.2
+    container_name: falco
+    ports:
+      - "8765:8765"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /dev:/dev
+      - /proc:/host/proc:ro
+      - /boot:/host/boot:ro
+      - /lib/modules:/host/lib/modules:ro
+      - /usr:/host/usr:ro
+      - ./rules:/etc/falco/rules.d
+      - ./config/falco.yaml:/etc/falco/falco.yaml
+    command:
+      - /usr/bin/falco
+      - --rules-dir=/etc/falco/rules.d
+      - --syscall-event-drops-threshold=0.1
+      - --syscall-event-drops-rate=0.33
+    networks:
+      - security
+
+  # Suricata for network security monitoring
+  suricata:
+    image: jasonish/suricata:7.0.2
+    container_name: suricata
+    ports:
+      - "8735:8735"
+    volumes:
+      - suricata_logs:/var/log/suricata
+      - ./config/suricata.yaml:/etc/suricata/suricata.yaml
+      - ./rules:/etc/suricata/rules
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    networks:
+      - security
+
+  # Security Dashboard
+  security-dashboard:
+    image: grafana/grafana:10.1.0
+    container_name: security-dashboard
+    ports:
+      - "3001:3000"
+    volumes:
+      - security_grafana_data:/var/lib/grafana
+      - ./dashboards:/etc/grafana/provisioning/dashboards
+      - ./datasources:/etc/grafana/provisioning/datasources
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_USERS_ALLOW_SIGN_UP=false
+    networks:
+      - security
+      - monitoring
+
+  # VirusTotal Integration
+  virustotal-scanner:
+    image: security/virustotal:latest
+    container_name: virustotal-scanner
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./temp:/tmp
+      - virustotal_data:/var/lib/virustotal
+    environment:
+      - VIRUSTOTAL_API_KEY=${VIRUSTOTAL_API_KEY}
+    networks:
+      - security
+
+  # HashiCorp Vault for secrets management
+  vault:
+    image: hashicorp/vault:1.15.0
+    container_name: vault
+    ports:
+      - "8200:8200"
+    cap_add:
+      - IPC_LOCK
+    volumes:
+      - vault_data:/vault/data
+      - ./config/vault.hcl:/vault/config/vault.hcl
+    environment:
+      - VAULT_DEV_ROOT_TOKEN_ID=root
+      - VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200
+    command: vault server -dev
+    networks:
+      - security
+
+  # OpenSearch for log analysis
+  opensearch:
+    image: opensearchproject/opensearch:2.10.0
+    container_name: opensearch
+    ports:
+      - "9200:9200"
+      - "9600:9600"
+    environment:
+      - discovery.type=single-node
+      - OPENSEARCH_JAVA_OPTS=-Xms2g -Xmx2g
+      - plugins.security.disabled=true
+    volumes:
+      - opensearch_data:/usr/share/opensearch/data
+    networks:
+      - security
+
+  # OpenSearch Dashboards
+  opensearch-dashboards:
+    image: opensearchproject/opensearch-dashboards:2.10.0
+    container_name: opensearch-dashboards
+    ports:
+      - "5602:5601"
+    environment:
+      - OPENSEARCH_HOSTS=http://opensearch:9200
+    networks:
+      - security
+
+volumes:
+  siem_data:
+  wazuh_data:
+  wazuh_logs:
+  wazuh_etc:
+  wazuh_indexer_data:
+  wazuh_indexer_logs:
+  wazuh_dashboard_data:
+  wazuh_dashboard_logs:
+  suricata_logs:
+  virustotal_data:
+  vault_data:
+  opensearch_data:
+  security_grafana_data:
+
+networks:
+  security:
+    driver: bridge
+  monitoring:
+    driver: bridge
+    external: true

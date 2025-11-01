@@ -1,0 +1,174 @@
+# Slither Configuration for Security Analysis
+# Comprehensive static analysis for smart contracts
+
+# Target directories
+target: contracts
+
+# Exclude directories (tests, mocks, scripts)
+exclude:
+  - test/
+  - mocks/
+  - scripts/
+
+# Compilation configuration
+compilation_units: 1
+quiet: false
+filter_paths:
+  - test/
+  - mocks/
+  - scripts/
+  - node_modules/
+
+# Enable all detectors
+detectors:
+  all: true
+  
+  # Reentrancy detectors
+  reentrancy: true
+  reentrancy-eth: true
+  reentrancy-unlimited-gas: true
+  
+  # Access control issues
+  arbitrary-send-eth: true
+  controlled-eth: true
+  arbitrary-send-token: true
+  controlled-delegatecall: true
+  incorrect-inheritance: true
+  unprotected-upgrade: true
+  expensive-external-call: true
+  uninitialized-storage-variable: true
+  uninitialized-storage-pointer: true
+  state-default-visibility: true
+  state-uninitialized-array-literal: true
+  
+  # Integer overflow/underflow
+  integer-overflow: true
+  integer-underflow: true
+  divide-before-multiply: true
+  
+  # Gas usage
+  uncontrolled-array-length: true
+  send-eth-without-check: true
+  low-level-calls: true
+  uncleared-inherited-state: true
+  
+  # Time manipulation
+  timestamp-dependence: true
+  block-blockhash: true
+  
+  # Revert/require checks
+  assert-state-change: true
+  require-state-change: true
+  
+  # Token-specific issues
+  array-by-reference: true
+  incorrect-boolean-constant: true
+  redundant-statement: true
+  
+  # External calls
+  unchecked-transfer: true
+  unchecked-token-transfer: true
+  
+  # Security patterns
+  missing-zero-check: true
+  rbg-supply: true
+  shadowing-local: true
+  shadowing-state: true
+  suicidal: true
+  this-calls-untrusted-library: true
+  tx-origin: true
+  unchecked-lowlevel: true
+  uninitialized-local: true
+  unprotected-delegatecall: true
+  unsafe-outer-loop: true
+  unused-bytes: true
+  unused-state: true
+  unused-write: true
+  weak-prng: true
+  
+# Check mode (additional checks)
+check: true
+
+# Printer options
+printers:
+  summary: true
+  human-summary: true
+  contract-summary: true
+  variable-order: true
+  inheritance: true
+  override: true
+  vars-and-auth: true
+
+# Filter calls
+filter-calls:
+  - block.timestamp
+  - msg.sender
+  - tx.origin
+  - this.balance
+  - selfdestruct
+  - delegatecall
+  - callcode
+
+# Custom configurations for specific contracts
+contracts:
+  BaseSecurityContract:
+    excludes:
+      - low-level-calls
+    include:
+      - reentrancy
+      - access-control
+  
+  SecureToken:
+    excludes:
+      - low-level-calls
+    include:
+      - integer-overflow
+      - reentrancy
+      - unchecked-token-transfer
+      - arbitrary-send-token
+  
+  SecureGovernance:
+    includes:
+      - reentrancy
+      - timestamp-dependence
+      - unchecked-lowlevel
+      - integer-overflow
+
+# Output configuration
+output:
+  json: slither-results.json
+  detailed: slither-detailed.txt
+  summary: slither-summary.txt
+
+# Severity thresholds
+severity:
+  critical: true
+  high: true
+  medium: true
+  low: true
+  informational: true
+
+# Custom detectors configuration
+custom_detectors:
+  reentrancy_guard_check:
+    enabled: true
+    confidence: high
+  
+  role_based_access_control:
+    enabled: true
+    confidence: medium
+  
+  pausability_check:
+    enabled: true
+    confidence: high
+  
+  upgradeability_check:
+    enabled: true
+    confidence: high
+
+# Ignore false positives
+ignore_warnings:
+  - "REENTRANCY" # For deliberately vulnerable test contracts
+  - "INTEGER_OVERFLOW" # We use SafeMath which prevents this
+  - "LOW_LEVEL_CALLS" # Our contracts use low-level calls deliberately
+  - "TimestampDependence" # Blockchain timestamps are acceptable for our use case

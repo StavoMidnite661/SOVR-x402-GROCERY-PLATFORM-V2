@@ -1,0 +1,356 @@
+version: '3.8'
+
+services:
+  # Core Infrastructure
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml
+      - ./prometheus/recording_rules.yml:/etc/prometheus/recording_rules.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+      - '--storage.tsdb.retention.time=200h'
+    networks:
+      - monitoring
+
+  alertmanager:
+    image: prom/alertmanager:v0.26.0
+    container_name: alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+      - ./alertmanager/templates.tmpl:/etc/alertmanager/templates.tmpl
+      - alertmanager_data:/alertmanager
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+      - '--web.external-url=http://alertmanager:9093'
+    networks:
+      - monitoring
+
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel,grafana-clock-panel
+    networks:
+      - monitoring
+
+  # Custom Exporters
+  financial-exporter:
+    build:
+      context: ./exporters
+      dockerfile: Dockerfile.financial
+    container_name: financial-exporter
+    ports:
+      - "8080:8080"
+    environment:
+      - POSTGRES_URL=postgresql://postgres:password@postgres:5432/fintech
+      - REDIS_URL=redis://redis:6379/0
+    networks:
+      - monitoring
+
+  blockchain-exporter:
+    build:
+      context: ./exporters
+      dockerfile: Dockerfile.blockchain
+    container_name: blockchain-exporter
+    ports:
+      - "8081:8080"
+    environment:
+      - ETH_RPC_URL=${ETH_RPC_URL:-https://mainnet.infura.io/v3/YOUR_KEY}
+      - POLYGON_RPC_URL=${POLYGON_RPC_URL:-https://polygon-rpc.com}
+      - BSC_RPC_URL=${BSC_RPC_URL:-https://bsc-dataseed.binance.org}
+      - SOLANA_RPC_URL=${SOLANA_RPC_URL:-https://api.mainnet-beta.solana.com}
+    networks:
+      - monitoring
+
+  # Infrastructure Monitoring
+  node-exporter:
+    image: prom/node-exporter:v1.6.1
+    container_name: node-exporter
+    ports:
+      - "9100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    networks:
+      - monitoring
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.53.0
+    container_name: redis-exporter
+    ports:
+      - "9121:9121"
+    environment:
+      - REDIS_ADDR=redis://redis:6379
+    networks:
+      - monitoring
+    depends_on:
+      - redis
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: postgres-exporter
+    ports:
+      - "9187:9187"
+    environment:
+      - DATA_SOURCE_NAME=postgresql://postgres:password@postgres:5432/postgres?sslmode=disable
+    networks:
+      - monitoring
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.24.0
+    container_name: blackbox-exporter
+    ports:
+      - "9115:9115"
+    volumes:
+      - ./infrastructure/blackbox/blackbox.yml:/etc/blackbox_exporter/config.yml
+    command:
+      - '--config.file=/etc/blackbox_exporter/config.yml'
+    networks:
+      - monitoring
+
+  # ELK Stack
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.10.0
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - "ES_JAVA_OPTS=-Xms2g -Xmx2g"
+      - xpack.security.enabled=false
+      - xpack.security.enrollment.enabled=false
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - elk
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.10.0
+    container_name: kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - SERVER_NAME=kibana
+      - SERVER_HOST=0.0.0.0
+    ports:
+      - "5601:5601"
+    networks:
+      - elk
+    depends_on:
+      - elasticsearch
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.10.0
+    container_name: logstash
+    environment:
+      - "LS_JAVA_OPTS=-Xmx1g -Xms1g"
+    ports:
+      - "5044:5044"
+      - "5000:5000"
+    volumes:
+      - ./elk/logstash/pipeline:/usr/share/logstash/pipeline
+      - ./elk/logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml
+    networks:
+      - elk
+    depends_on:
+      - elasticsearch
+
+  # Jaeger for Distributed Tracing
+  jaeger-collector:
+    image: jaegertracing/jaeger-collector:1.47
+    container_name: jaeger-collector
+    environment:
+      - SPAN_STORAGE_TYPE=elasticsearch
+      - ES_SERVER_URLS=http://elasticsearch:9200
+      - ES_NUM_SHARDS=1
+      - ES_NUM_REPLICAS=0
+    ports:
+      - "14268:14268"
+      - "14250:14250"
+    networks:
+      - monitoring
+
+  jaeger-query:
+    image: jaegertracing/jaeger-query:1.47
+    container_name: jaeger-query
+    environment:
+      - SPAN_STORAGE_TYPE=elasticsearch
+      - ES_SERVER_URLS=http://elasticsearch:9200
+    ports:
+      - "16686:16686"
+    networks:
+      - monitoring
+
+  # Security Monitoring
+  security-dashboard:
+    image: grafana/grafana:10.1.0
+    container_name: security-dashboard
+    ports:
+      - "3001:3000"
+    volumes:
+      - security_grafana_data:/var/lib/grafana
+      - ./security/dashboards:/etc/grafana/provisioning/dashboards
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_USERS_ALLOW_SIGN_UP=false
+    networks:
+      - security
+
+  # Compliance Dashboard
+  compliance-dashboard:
+    image: grafana/grafana:10.1.0
+    container_name: compliance-dashboard
+    ports:
+      - "3002:3000"
+    volumes:
+      - compliance_grafana_data:/var/lib/grafana
+      - ./compliance/dashboards:/etc/grafana/provisioning/dashboards
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_USERS_ALLOW_SIGN_UP=false
+    networks:
+      - compliance
+
+  # Application Services (Example)
+  api-gateway:
+    image: your-registry/api-gateway:latest
+    container_name: api-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - PROMETHEUS_METRICS=true
+      - JAEGER_ENDPOINT=http://jaeger-collector:14268/api/traces
+    volumes:
+      - ./apm/config.yml:/app/config/monitoring.yml
+    networks:
+      - app
+    depends_on:
+      - redis
+      - postgres
+
+  account-service:
+    image: your-registry/account-service:latest
+    container_name: account-service
+    ports:
+      - "3001:3001"
+    environment:
+      - PROMETHEUS_METRICS=true
+      - JAEGER_ENDPOINT=http://jaeger-collector:14268/api/traces
+    networks:
+      - app
+
+  transaction-service:
+    image: your-registry/transaction-service:latest
+    container_name: transaction-service
+    ports:
+      - "3002:3002"
+    environment:
+      - PROMETHEUS_METRICS=true
+      - JAEGER_ENDPOINT=http://jaeger-collector:14268/api/traces
+    networks:
+      - app
+
+  # Dependencies
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=fintech
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - app
+
+volumes:
+  prometheus_data:
+  alertmanager_data:
+  grafana_data:
+  security_grafana_data:
+  compliance_grafana_data:
+  elasticsearch_data:
+  postgres_data:
+  redis_data:
+
+networks:
+  monitoring:
+    driver: bridge
+  elk:
+    driver: bridge
+  security:
+    driver: bridge
+  compliance:
+    driver: bridge
+  app:
+    driver: bridge
+
+# Health checks
+x-healthcheck: &healthcheck
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 40s
+
+services:
+  prometheus:
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9090/-/healthy"]
+      <<: *healthcheck
+
+  alertmanager:
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9093/-/healthy"]
+      <<: *healthcheck
+
+  grafana:
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      <<: *healthcheck
+
+  elasticsearch:
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      <<: *healthcheck
+
+  kibana:
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5601/api/status"]
+      <<: *healthcheck

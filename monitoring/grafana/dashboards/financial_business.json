@@ -1,0 +1,315 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Financial Business Metrics",
+    "tags": ["financial", "business", "revenue"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Revenue Overview",
+        "type": "stat",
+        "gridPos": {
+          "h": 6,
+          "w": 6,
+          "x": 0,
+          "y": 0
+        },
+        "targets": [
+          {
+            "expr": "sum(revenue_usd{timeframe=\"daily\"})",
+            "legendFormat": "Daily Revenue",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "currencyUSD",
+            "decimals": 2
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Transaction Volume",
+        "type": "stat",
+        "gridPos": {
+          "h": 6,
+          "w": 6,
+          "x": 6,
+          "y": 0
+        },
+        "targets": [
+          {
+            "expr": "sum(transaction_volume_usd{timeframe=\"1h\"})",
+            "legendFormat": "Hourly Volume",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "currencyUSD",
+            "decimals": 2
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "Active Accounts",
+        "type": "stat",
+        "gridPos": {
+          "h": 6,
+          "w": 6,
+          "x": 12,
+          "y": 0
+        },
+        "targets": [
+          {
+            "expr": "sum(account_count_total)",
+            "legendFormat": "Total Accounts",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Transaction Success Rate",
+        "type": "stat",
+        "gridPos": {
+          "h": 6,
+          "w": 6,
+          "x": 18,
+          "y": 0
+        },
+        "targets": [
+          {
+            "expr": "sum(transaction_success_rate:rate5m) / (sum(transaction_success_rate:rate5m) + sum(transaction_failure_rate:rate5m)) * 100",
+            "legendFormat": "Success Rate",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "decimals": 2
+          }
+        }
+      },
+      {
+        "id": 5,
+        "title": "Revenue Trend",
+        "type": "graph",
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 6
+        },
+        "targets": [
+          {
+            "expr": "sum(revenue_usd) by (timeframe)",
+            "legendFormat": "{{timeframe}}",
+            "refId": "A"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Revenue (USD)",
+            "format": "currencyUSD"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Transaction Volume by Currency",
+        "type": "graph",
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 6
+        },
+        "targets": [
+          {
+            "expr": "sum(transaction_volume_by_currency:1h) by (currency)",
+            "legendFormat": "{{currency}}",
+            "refId": "A"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Volume (USD)"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Account Balances Distribution",
+        "type": "table",
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 14
+        },
+        "targets": [
+          {
+            "expr": "account_balance",
+            "legendFormat": "{{account_id}} ({{account_type}})",
+            "refId": "A"
+          }
+        ],
+        "columns": [
+          {
+            "text": "Account ID",
+            "value": "account_id"
+          },
+          {
+            "text": "Type",
+            "value": "account_type"
+          },
+          {
+            "text": "Balance (USD)",
+            "value": "Value",
+            "unit": "currencyUSD"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Transaction Failures",
+        "type": "graph",
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 14
+        },
+        "targets": [
+          {
+            "expr": "sum(transaction_failures_total) by (failure_reason)",
+            "legendFormat": "{{failure_reason}}",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Revenue Growth Rate",
+        "type": "stat",
+        "gridPos": {
+          "h": 6,
+          "w": 6,
+          "x": 0,
+          "y": 22
+        },
+        "targets": [
+          {
+            "expr": "revenue_growth_rate:daily",
+            "legendFormat": "Daily Growth",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "decimals": 2,
+            "thresholds": {
+              "steps": [
+                {
+                  "color": "red",
+                  "value": -10
+                },
+                {
+                  "color": "yellow",
+                  "value": 0
+                },
+                {
+                  "color": "green",
+                  "value": 5
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 10,
+        "title": "Average Transaction Amount",
+        "type": "stat",
+        "gridPos": {
+          "h": 6,
+          "w": 6,
+          "x": 6,
+          "y": 22
+        },
+        "targets": [
+          {
+            "expr": "avg(transaction_amount:avg) by (currency)",
+            "legendFormat": "{{currency}}",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "currencyUSD",
+            "decimals": 2
+          }
+        }
+      },
+      {
+        "id": 11,
+        "title": "KYC Completion Rate",
+        "type": "stat",
+        "gridPos": {
+          "h": 6,
+          "w": 6,
+          "x": 12,
+          "y": 22
+        },
+        "targets": [
+          {
+            "expr": "kyc_completion_rate",
+            "legendFormat": "KYC Rate",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "decimals": 2
+          }
+        }
+      },
+      {
+        "id": 12,
+        "title": "Cost Per Transaction",
+        "type": "stat",
+        "gridPos": {
+          "h": 6,
+          "w": 6,
+          "x": 18,
+          "y": 22
+        },
+        "targets": [
+          {
+            "expr": "cost_per_transaction:hourly",
+            "legendFormat": "Cost/Txn",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "currencyUSD",
+            "decimals": 4
+          }
+        }
+      }
+    ],
+    "time": {
+      "from": "now-24h",
+      "to": "now"
+    },
+    "refresh": "30s"
+  }
+}

@@ -1,0 +1,391 @@
+# Security Scanning and Compliance Automation Configuration
+# Global configuration for all security tools and workflows
+
+# SonarQube SAST Configuration
+sast:
+  sonarqube:
+    enabled: true
+    server_url: "http://localhost:9000"
+    project_key: "my-project"
+    quality_gate: "Security_Hotspots"
+    fail_on_bloque_issues: true
+    scan_profile: "OWASP Top 10"
+    exclusions:
+      - "**/*.test.js"
+      - "**/node_modules/**"
+      - "**/coverage/**"
+    inclusions:
+      - "src/**/*.js"
+      - "src/**/*.ts"
+      - "src/**/*.py"
+      - "src/**/*.java"
+    parameters:
+      - "sonar.scm.disabled=true"
+      - "sonar.verbose=false"
+    scheduling:
+      frequency: "0 */6 * * *"  # Every 6 hours
+      priority: "high"
+
+# OWASP ZAP DAST Configuration
+dast:
+  zap:
+    enabled: true
+    spider_scan: true
+    active_scan: true
+    api_url: "http://localhost:8080"
+    target_url: "http://localhost:3000"
+    scan_timeout: 3600  # 1 hour
+    max_depth: 3
+    max_children: 50
+    policy: "API Security Default"
+    excluded_urls:
+      - "/admin/**"
+      - "/api/debug/**"
+      - "/health"
+    included_urls:
+      - "/api/**"
+      - "/dashboard/**"
+      - "/user/**"
+    scheduling:
+      frequency: "0 0 * * *"  # Daily at midnight
+      priority: "critical"
+
+# Container Vulnerability Scanning with Trivy
+container_scanning:
+  trivy:
+    enabled: true
+    scan_type: "fs"  # fs, repo, image
+    severity: "CRITICAL,HIGH,MEDIUM,LOW"
+    vulnerability_type: "os,library"
+    ignore_unfixed: false
+    ignore_file: ".trivyignore"
+    formats:
+      - "sarif"
+      - "json"
+      - "table"
+      - "html"
+    image_sources:
+      - "myapp:latest"
+      - "nginx:alpine"
+      - "postgres:13"
+    scheduling:
+      frequency: "0 */12 * * *"  # Every 12 hours
+      priority: "high"
+
+# Dependency Scanning
+dependency_scanning:
+  npm_audit:
+    enabled: true
+    audit_level: "moderate"  # low, moderate, high, critical
+    production_only: false
+    include_dev_dependencies: true
+    json_output: true
+    file: "npm-audit-report.json"
+    
+  safety:
+    enabled: true
+    target: "requirements.txt"
+    json_output: true
+    full_report: true
+    output_file: "safety-report.json"
+    
+  pip_audit:
+    enabled: true
+    format: "json"
+    output_file: "pip-audit-report.json"
+    
+  snyk:
+    enabled: false
+    api_token: "${SNYK_TOKEN}"
+    project_id: "${PROJECT_ID}"
+    
+  scheduling:
+    frequency: "0 */4 * * *"  # Every 4 hours
+    priority: "medium"
+
+# Infrastructure Security Scanning with ScoutSuite
+infrastructure_scanning:
+  scoutsuite:
+    enabled: true
+    cloud_provider: "aws"  # aws, azure, gcp, alicloud, github
+    cli_path: "/usr/local/bin/scout"
+    report_name: "scout-report"
+    services:
+      aws:
+        - "iam"
+        - "ec2"
+        - "s3"
+        - "rds"
+        - "cloudtrail"
+      azure:
+        - "storageaccounts"
+        - "virtualmachines"
+        - "sqldatabases"
+    no_browser: true
+    quiet: true
+    scheduling:
+      frequency: "0 2 * * 1"  # Weekly on Monday at 2 AM
+      priority: "low"
+
+# Chef InSpec Compliance Automation
+compliance:
+  inspec:
+    enabled: true
+    profile_path: "/opt/inspec/profiles"
+    target: "localhost"
+    port: 22
+    ssl: true
+    verify_ssl: false
+    reporter:
+      - "cli"
+      - "json:compliance-report.json"
+      - "html:compliance-report.html"
+    inspec_version: "4.0"
+    
+  profiles:
+    cis_ubuntu_linux:
+      enabled: true
+      url: "https://github.com/dev-sec/cis-ubuntu-linux-benchmark"
+      version: "2.0.0"
+      
+    docker_community_edition:
+      enabled: true
+      url: "https://github.com/dev-sec/docker-ce-benchmark"
+      version: "1.0.0"
+      
+    aws_baseline:
+      enabled: true
+      url: "https://github.com/mitre/inspec-aws-mygit-left-pain"
+      version: "latest"
+    
+    scheduling:
+      frequency: "0 3 * * 6"  # Weekly on Saturday at 3 AM
+      priority: "medium"
+
+# Secret Scanning
+secret_scanning:
+  gitleaks:
+    enabled: true
+    config_path: ".gitleaks.toml"
+    source: "."
+    report_format: "json"
+    report_path: "gitleaks-report.json"
+    redact: false
+    verbose: true
+    
+  truffleHog:
+    enabled: true
+    source: "."
+    directory: false
+    no_history: false
+    json_output: true
+    output_file: "trufflehog-report.json"
+    
+  detect_secrets:
+    enabled: true
+    config_file: ".secrets.baseline"
+    scan_all_files: true
+    baseline_file: ".secrets.baseline"
+    
+  scheduling:
+    frequency: "0 */8 * * *"  # Every 8 hours
+    priority: "critical"
+
+# License Compliance Scanning
+license_scanning:
+  licensee:
+    enabled: true
+    project: "."
+    output_format: "json"
+    json_path: "licensee-report.json"
+    
+  fpa:
+    enabled: true
+    target: "."
+    format: "json"
+    output_file: "fpa-report.json"
+    
+  blackduck:
+    enabled: false
+    url: "${BLACKDUCK_URL}"
+    token: "${BLACKDUCK_TOKEN}"
+    
+  scheduling:
+    frequency: "0 1 * * *"  # Daily at 1 AM
+    priority: "low"
+
+# Security Policy Enforcement
+policy_enforcement:
+  enabled: true
+  policies:
+    - name: "no_high_vulnerabilities"
+      type: "sast"
+      severity_threshold: "HIGH"
+      action: "fail"
+      
+    - name: "no_critical_vulnerabilities"
+      type: "container"
+      severity_threshold: "CRITICAL"
+      action: "fail"
+      
+    - name: "no_secrets_in_code"
+      type: "secret"
+      action: "fail"
+      
+    - name: "compliance_required"
+      type: "compliance"
+      minimum_score: 85
+      action: "fail"
+      
+    - name: "license_compliance"
+      type: "license"
+      forbidden_licenses:
+        - "GPL-3.0"
+        - "AGPL-3.0"
+      action: "warn"
+
+# Vulnerability Remediation Workflows
+remediation:
+  auto_remediation:
+    enabled: true
+    max_severity_for_auto: "LOW"  # LOW, MEDIUM only
+    
+  workflow_triggers:
+    - type: "new_critical"
+      assignee: "security-team@example.com"
+      priority: "P1"
+      sla_hours: 24
+      
+    - type: "new_high"
+      assignee: "security-team@example.com"
+      priority: "P2"
+      sla_hours: 72
+      
+    - type: "new_medium"
+      assignee: "dev-team@example.com"
+      priority: "P3"
+      sla_hours: 168  # 1 week
+      
+    - type: "new_low"
+      assignee: "dev-team@example.com"
+      priority: "P4"
+      sla_hours: 720  # 30 days
+  
+  integration:
+    jira:
+      enabled: false
+      url: "${JIRA_URL}"
+      project_key: "SEC"
+      
+    slack:
+      enabled: false
+      webhook_url: "${SLACK_WEBHOOK}"
+      channel: "#security"
+      
+    email:
+      enabled: true
+      smtp_server: "smtp.example.com"
+      smtp_port: 587
+      from_address: "security-bot@example.com"
+      to_addresses:
+        - "security-team@example.com"
+        - "dev-team@example.com"
+
+# Reporting Configuration
+reporting:
+  formats:
+    - "json"
+    - "html"
+    - "pdf"
+    - "sarif"
+  output_directory: "reports"
+  template_directory: "templates"
+  retention_days: 90
+  
+  aggregation:
+    enabled: true
+    frequency: "0 6 * * 1"  # Weekly on Monday at 6 AM
+    include_trends: true
+    include_recommendations: true
+    
+  distribution:
+    - type: "email"
+      recipients: ["security-team@example.com", "dev-team@example.com"]
+      format: "html"
+      frequency: "daily"
+      
+    - type: "slack"
+      channel: "#security-alerts"
+      format: "text"
+      frequency: "real_time"
+      
+    - type: "jira"
+      project_key: "SEC"
+      format: "json"
+      frequency: "real_time"
+
+# Alerting Configuration
+alerting:
+  real_time:
+    enabled: true
+    threshold: "HIGH"
+    tools:
+      - "sast"
+      - "dast"
+      - "container"
+      - "secret"
+      
+  scheduled:
+    enabled: true
+    frequency: "daily"
+    format: "summary"
+    
+  escalation:
+    enabled: true
+    levels:
+      - level: 1
+        delay_minutes: 60
+        recipients: ["dev-team@example.com"]
+        
+      - level: 2
+        delay_minutes: 120
+        recipients: ["security-team@example.com"]
+        
+      - level: 3
+        delay_minutes: 480
+        recipients: ["security-team@example.com", "management@example.com"]
+
+# Integration Settings
+integrations:
+  github:
+    enabled: false
+    token: "${GITHUB_TOKEN}"
+    repository: "org/repo"
+    create_issues: true
+    comment_prs: true
+    
+  gitlab:
+    enabled: false
+    token: "${GITLAB_TOKEN}"
+    project_id: "${PROJECT_ID}"
+    create_issues: true
+    
+  jenkins:
+    enabled: false
+    url: "${JENKINS_URL}"
+    username: "${JENKINS_USER}"
+    token: "${JENKINS_TOKEN}"
+    
+  github_actions:
+    enabled: false
+    workflow_file: "security-scan.yml"
+
+# General Settings
+global:
+  log_level: "INFO"
+  log_file: "logs/security-scan.log"
+  temp_directory: "tmp"
+  max_concurrent_scans: 3
+  timeout_hours: 2
+  retry_attempts: 3
+  retry_delay: 300  # 5 minutes

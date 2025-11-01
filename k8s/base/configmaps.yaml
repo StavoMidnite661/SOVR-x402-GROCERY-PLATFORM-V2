@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-gateway-config
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: api-gateway
+data:
+  PORT: "8080"
+  LOG_LEVEL: "info"
+  NODE_ENV: "production"
+  RATE_LIMIT_WINDOW_MS: "900000"
+  RATE_LIMIT_MAX: "1000"
+  REQUEST_TIMEOUT_MS: "30000"
+  CIRCUIT_BREAKER_THRESHOLD: "50"
+  CIRCUIT_BREAKER_TIMEOUT: "30000"
+  ISTIO_SIDECAR_INJECTION: "true"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: account-service-config
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: account-service
+data:
+  PORT: "8080"
+  LOG_LEVEL: "info"
+  NODE_ENV: "production"
+  MAX_RETRIES: "3"
+  RETRY_DELAY_MS: "1000"
+  EVENT_POLL_INTERVAL_MS: "100"
+  RECONCILIATION_BATCH_SIZE: "1000"
+  BLOCKCHAIN_CONFIRMATIONS_REQUIRED: "12"
+  ALLOWED_BLOCKCHAIN_NETWORKS: "ethereum,polygon,arbitrum"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: transaction-service-config
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: transaction-service
+data:
+  PORT: "8080"
+  LOG_LEVEL: "info"
+  NODE_ENV: "production"
+  MAX_TRANSACTION_SIZE: "1000000"
+  CURRENCY_PRECISION: "18"
+  ISO20022_ENABLED: "true"
+  EMV_3DS_ENABLED: "true"
+  INSTANT_RAIL_TIMEOUT_SEC: "30"
+  AUTHORIZATION_TIMEOUT_SEC: "300"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wallet-service-config
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: wallet-service
+data:
+  PORT: "8080"
+  LOG_LEVEL: "info"
+  NODE_ENV: "production"
+  KEY_ROTATION_CADENCE_DAYS: "90"
+  HSM_ENABLED: "true"
+  THRESHOLD_SIGNATURE_ENABLED: "true"
+  THRESHOLD_MIN_SIGNATURES: "2"
+  RATE_LIMIT_TXN_PER_MINUTE: "60"
+  DAILY_SPEND_LIMIT_DEFAULT: "10000"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: compliance-service-config
+  namespace: sovr
+  labels:
+    app.kubernetes.io/name: compliance-service
+data:
+  PORT: "8080"
+  LOG_LEVEL: "info"
+  NODE_ENV: "production"
+  PCI_DSS_V4_ENABLED: "true"
+  AML_SCREENING_REAL_TIME: "true"
+  TRAVEL_RULE_THRESHOLD_USD: "3000"
+  SANCTIONS_SCREENING_ENABLED: "true"
+  KYC_VERIFICATION_ENABLED: "true"
+  SAR_AUTOMATION_ENABLED: "true"
+  DORA_COMPLIANCE_ENABLED: "true"

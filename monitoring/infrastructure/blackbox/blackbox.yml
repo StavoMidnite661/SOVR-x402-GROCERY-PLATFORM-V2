@@ -1,0 +1,125 @@
+modules:
+  http_2xx:
+    prober: http
+    timeout: 5s
+    http:
+      valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+      valid_status_codes: []
+      method: GET
+      headers:
+        Host: example.com
+        Accept-Language: en-US
+      no_follow_redirects: false
+      fail_if_ssl: false
+      fail_if_not_ssl: false
+      preferred_ip_protocol: "ip4"
+      ip_protocol_fallback: true
+
+  http_post_2xx:
+    prober: http
+    timeout: 5s
+    http:
+      method: POST
+      headers:
+        Content-Type: application/json
+      body: '{}'
+
+  tcp_connect:
+    prober: tcp
+    timeout: 5s
+
+  pop3s_banner:
+    prober: tcp
+    timeout: 5s
+    tcp:
+      query_response:
+        - expect: "^+OK"
+      tls: true
+      tls_config:
+        insecure_skip_verify: false
+
+  ssh_banner:
+    prober: tcp
+    timeout: 5s
+    tcp:
+      query_response:
+        - expect: "^SSH-2.0-"
+
+  irc_banner:
+    prober: tcp
+    timeout: 5s
+    tcp:
+      query_response:
+        - send: "NICK prober"
+        - send: "USER prober prober prober :prober"
+        - expect: "PING :([^ ]+)"
+          send: "PONG ${1}"
+        - expect: "^:[^ ]+ 001"
+
+  icmp:
+    prober: icmp
+    timeout: 5s
+    icmp:
+      preferred_ip_protocol: "ip4"
+
+  # Custom modules for our applications
+  api_health_check:
+    prober: http
+    timeout: 10s
+    http:
+      method: GET
+      headers:
+        User-Agent: "Blackbox-Exporter"
+      valid_status_codes: [200]
+      fail_if_not_matches_regexp:
+        - '"status":\s*"healthy"'
+      body_size_limit: 1048576
+
+  api_authentication:
+    prober: http
+    timeout: 10s
+    http:
+      method: POST
+      headers:
+        Content-Type: application/json
+      body: '{"username":"test","password":"test"}'
+      valid_status_codes: [200, 401]
+      fail_if_matches_regexp:
+        - '"error":\s*"invalid credentials"'
+
+  payment_gateway_check:
+    prober: http
+    timeout: 15s
+    http:
+      method: GET
+      headers:
+        Authorization: "Bearer test-token"
+      valid_status_codes: [200]
+      fail_if_not_matches_regexp:
+        - '"service":\s*"operational"'
+
+  database_connection_check:
+    prober: tcp
+    timeout: 5s
+    tcp:
+      query_response:
+        - expect: ".*"
+
+  ssl_certificate_check:
+    prober: http
+    timeout: 5s
+    http:
+      valid_http_versions: ["HTTP/2.0", "HTTP/1.1"]
+      fail_if_ssl: true
+
+  blockchain_node_check:
+    prober: http
+    timeout: 10s
+    http:
+      method: POST
+      headers:
+        Content-Type: application/json
+      body: '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}'
+      valid_status_codes: [200]
+      fail_if_not_matches_regexp:
+        - '"jsonrpc":\s*"2.0"'

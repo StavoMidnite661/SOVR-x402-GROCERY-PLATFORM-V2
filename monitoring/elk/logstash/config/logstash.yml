@@ -1,0 +1,10 @@
+http.host: "0.0.0.0"
+xpack.monitoring.enabled: false
+path.config: /usr/share/logstash/pipeline
+pipeline.workers: 2
+pipeline.batch.size: 1000
+pipeline.batch.delay: 50
+queue.type: memory
+queue.page_capacity: 64mb
+queue.max_events: 0
+dead_letter_queue.enable: true

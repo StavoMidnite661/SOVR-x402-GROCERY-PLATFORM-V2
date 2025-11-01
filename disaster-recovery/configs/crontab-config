@@ -1,0 +1,162 @@
+# Disaster Recovery Cron Jobs Configuration
+# Add these entries to your crontab using: crontab -e
+
+# ======================================
+# DATABASE BACKUP SCHEDULES
+# ======================================
+
+# PostgreSQL Daily Backup - Runs every day at 2:00 AM
+0 2 * * * /workspace/disaster-recovery/scripts/database-backup.sh --database postgresql >> /var/log/dr-backups.log 2>&1
+
+# MySQL Daily Backup - Runs every day at 2:15 AM
+15 2 * * * /workspace/disaster-recovery/scripts/database-backup.sh --database mysql >> /var/log/dr-backups.log 2>&1
+
+# MongoDB Daily Backup - Runs every day at 2:30 AM
+30 2 * * * /workspace/disaster-recovery/scripts/database-backup.sh --database mongodb >> /var/log/dr-backups.log 2>&1
+
+# Complete Database Backup (All databases) - Runs every Sunday at 1:00 AM
+0 1 * * 0 /workspace/disaster-recovery/scripts/database-backup.sh --database all --all >> /var/log/dr-backups.log 2>&1
+
+# ======================================
+# VALIDATION AND MONITORING
+# ======================================
+
+# Backup Validation - Runs daily at 6:00 AM
+0 6 * * * /workspace/disaster-recovery/scripts/validate-backups.sh >> /var/log/dr-validation.log 2>&1
+
+# Replication Health Check - Runs every 15 minutes
+*/15 * * * * /workspace/disaster-recovery/scripts/monitor-replication.sh >> /var/log/dr-monitoring.log 2>&1
+
+# DR Test Execution - Runs weekly on Sundays at 3:00 AM
+0 3 * * 0 /workspace/disaster-recovery/scripts/run-dr-tests.sh >> /var/log/dr-tests.log 2>&1
+
+# ======================================
+# CLEANUP AND MAINTENANCE
+# ======================================
+
+# Cleanup Old Backups - Runs daily at 4:00 AM
+0 4 * * * /workspace/disaster-recovery/scripts/cleanup-old-backups.sh >> /var/log/dr-cleanup.log 2>&1
+
+# Log Rotation - Runs weekly on Sundays at 5:00 AM
+0 5 * * 0 /workspace/disaster-recovery/scripts/rotate-logs.sh >> /var/log/dr-maintenance.log 2>&1
+
+# ======================================
+# REPORTING AND COMPLIANCE
+# ======================================
+
+# Daily DR Status Report - Runs daily at 8:00 AM
+0 8 * * * /workspace/disaster-recovery/scripts/generate-daily-report.sh >> /var/log/dr-reports.log 2>&1
+
+# Weekly Compliance Report - Runs every Monday at 9:00 AM
+0 9 * * 1 /workspace/disaster-recovery/scripts/generate-weekly-report.sh >> /var/log/dr-reports.log 2>&1
+
+# Monthly Executive Report - Runs on the 1st of each month at 10:00 AM
+0 10 1 * * /workspace/disaster-recovery/scripts/generate-monthly-report.sh >> /var/log/dr-reports.log 2>&1
+
+# ======================================
+# DISASTER RECOVERY TESTING
+# ======================================
+
+# Quarterly DR Site Activation Test - Runs on 1st day of each quarter
+0 4 1 */3 * /workspace/disaster-recovery/scripts/quarterly-dr-test.sh >> /var/log/dr-tests.log 2>&1
+
+# Annual Full DR Simulation - Runs on January 1st at 2:00 AM
+0 2 1 1 * /workspace/disaster-recovery/scripts/annual-dr-simulation.sh >> /var/log/dr-tests.log 2>&1
+
+# ======================================
+# SECURITY AND COMPLIANCE
+# ======================================
+
+# Encryption Key Rotation - Runs monthly on 15th at 3:00 AM
+0 3 15 * * /workspace/disaster-recovery/scripts/rotate-encryption-keys.sh >> /var/log/dr-security.log 2>&1
+
+# Compliance Audit - Runs quarterly on 1st day at 6:00 AM
+0 6 1 */3 * /workspace/disaster-recovery/scripts/compliance-audit.sh >> /var/log/dr-compliance.log 2>&1
+
+# Data Retention Cleanup - Runs daily at 5:00 AM
+0 5 * * * /workspace/disaster-recovery/scripts/data-retention-cleanup.sh >> /var/log/dr-retention.log 2>&1
+
+# ======================================
+# NOTIFICATION AND ALERTING
+# ======================================
+
+# Health Check Alert - Runs every 5 minutes
+*/5 * * * * /workspace/disaster-recovery/scripts/health-check-alerts.sh >> /var/log/dr-alerts.log 2>&1
+
+# Critical Alert Escalation - Runs every minute during incidents
+* * * * * /workspace/disaster-recovery/scripts/alert-escalation.sh >> /var/log/dr-alerts.log 2>&1
+
+# ======================================
+# PERFORMANCE MONITORING
+# ======================================
+
+# Database Performance Check - Runs every hour
+0 * * * * /workspace/disaster-recovery/scripts/db-performance-check.sh >> /var/log/dr-performance.log 2>&1
+
+# Storage Capacity Monitoring - Runs every 30 minutes
+*/30 * * * * /workspace/disaster-recovery/scripts/storage-capacity-check.sh >> /var/log/dr-performance.log 2>&1
+
+# ======================================
+# DOCUMENTATION UPDATES
+# ======================================
+
+# Documentation Review Reminder - Runs monthly on 1st at 9:00 AM
+0 9 1 * * /workspace/disaster-recovery/scripts/documentation-review-reminder.sh >> /var/log/dr-admin.log 2>&1
+
+# Procedure Update Check - Runs quarterly
+0 9 1 */3 * /workspace/disaster-recovery/scripts/procedure-update-check.sh >> /var/log/dr-admin.log 2>&1
+
+# ======================================
+# EMERGENCY PROCEDURES
+# ======================================
+
+# Emergency DR Team Notification - Runs every 30 minutes
+*/30 * * * * /workspace/disaster-recovery/scripts/emergency-team-check.sh >> /var/log/dr-emergency.log 2>&1
+
+# DR Runbook Availability Check - Runs daily at 7:00 AM
+0 7 * * * /workspace/disaster-recovery/scripts/runbook-availability-check.sh >> /var/log/dr-admin.log 2>&1
+
+# ======================================
+# NOTES:
+# ======================================
+
+# 1. Make sure all scripts have execute permissions: chmod +x /workspace/disaster-recovery/scripts/*.sh
+# 2. Update the paths and configurations according to your environment
+# 3. Test all cron jobs in a non-production environment first
+# 4. Monitor the log files for any errors or issues
+# 5. Adjust the schedules based on your business requirements and RTO/RPO needs
+# 6. Ensure proper disk space for log files and backups
+# 7. Configure proper notification channels and recipients
+# 8. Review and update these schedules quarterly
+
+# ======================================
+# INSTALLATION INSTRUCTIONS:
+# ======================================
+
+# 1. Save this file as: /workspace/disaster-recovery/configs/crontab-config
+# 2. Install the crontab: crontab /workspace/disaster-recovery/configs/crontab-config
+# 3. Verify installation: crontab -l
+# 4. Check cron service status: sudo systemctl status cron
+# 5. Ensure cron service is enabled: sudo systemctl enable cron
+
+# ======================================
+# LOG FILE LOCATIONS:
+# ======================================
+
+# Main DR logs: /var/log/dr-*
+# Backup logs: /var/log/dr-backups.log
+# Validation logs: /var/log/dr-validation.log
+# Monitoring logs: /var/log/dr-monitoring.log
+# Test logs: /var/log/dr-tests.log
+# Report logs: /var/log/dr-reports.log
+# Security logs: /var/log/dr-security.log
+# Compliance logs: /var/log/dr-compliance.log
+# Alert logs: /var/log/dr-alerts.log
+# Performance logs: /var/log/dr-performance.log
+# Administrative logs: /var/log/dr-admin.log
+# Emergency logs: /var/log/dr-emergency.log
+
+# Ensure log directory exists and has proper permissions:
+# sudo mkdir -p /var/log/dr-logs
+# sudo chown root:root /var/log/dr-logs
+# sudo chmod 755 /var/log/dr-logs

@@ -1,0 +1,117 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: sovr-dev
+
+resources:
+  - ../../base
+  - ../../istio
+
+patches:
+  - patch: |
+      - op: add
+        path: /metadata/annotations
+        value:
+          deployment.kubernetes.io/revision: "1"
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 1
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: api-gateway
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 1
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: account-service
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 1
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: transaction-service
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 1
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: wallet-service
+  - patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 1
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: compliance-service
+
+configMapGenerator:
+  - name: api-gateway-config
+    literals:
+      - LOG_LEVEL=debug
+      - NODE_ENV=development
+  - name: account-service-config
+    literals:
+      - LOG_LEVEL=debug
+      - NODE_ENV=development
+  - name: transaction-service-config
+    literals:
+      - LOG_LEVEL=debug
+      - NODE_ENV=development
+  - name: wallet-service-config
+    literals:
+      - LOG_LEVEL=debug
+      - NODE_ENV=development
+  - name: compliance-service-config
+    literals:
+      - LOG_LEVEL=debug
+      - NODE_ENV=development
+
+secretGenerator:
+  - name: sovr-database-secret
+    type: Opaque
+    literals:
+      - POSTGRES_USER=sovr
+      - POSTGRES_PASSWORD=devpass
+      - POSTGRES_DB=sov_db_dev
+  - name: sovr-jwt-secret
+    type: Opaque
+    literals:
+      - JWT_SECRET=dev-jwt-secret
+      - JWT_EXPIRY=6h
+      - JWT_REFRESH_EXPIRY=24h
+
+images:
+  - name: sovr/api-gateway
+    newTag: "latest-dev"
+  - name: sovr/account-service
+    newTag: "latest-dev"
+  - name: sovr/transaction-service
+    newTag: "latest-dev"
+  - name: sovr/wallet-service
+    newTag: "latest-dev"
+  - name: sovr/compliance-service
+    newTag: "latest-dev"
+
+replicas:
+  - name: postgres
+    count: 1
+  - name: redis
+    count: 1
+
+configurations:
+  - patches/dev-disable-security.yaml
