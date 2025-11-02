@@ -25,8 +25,8 @@ contract SecureUUPSProxy {
     bytes32 private constant _ADMIN_SLOT = 0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee70b819db9a0a1f7c731a;
     bytes32 private constant _IMPLEMENTATION_SLOT = 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc;
     bytes32 private constant _VERSION_SLOT = 0x1c4fada027d8a84a1c0c4e87b81d8a1c8b5e8e7e9a0b1c2d3e4f5a6b7c8d9e0f;
-    bytes32 private constant _INITIALIZED_SLOT = 0x2e7f6cb7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6;
-    bytes32 private constant _UPGRADE_COOLDOWN_SLOT = 0x3f8e7dc8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7;
+    bytes32 private constant _INITIALIZED_SLOT = 0x2e7f6cb7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5;
+    bytes32 private constant _UPGRADE_COOLDOWN_SLOT = 0x3f8e7dc8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6;
     
     // Events
     event AdminChanged(address previousAdmin, address newAdmin);
@@ -172,7 +172,7 @@ contract SecureUUPSProxy {
         
         _setImplementation(newImplementation);
         _setVersion(newVersion);
-        _setUpgradeCooldown();
+        _setUpgradeCooldown(block.timestamp);
         
         emit Upgraded(newImplementation, newVersion);
         
@@ -199,7 +199,7 @@ contract SecureUUPSProxy {
     function _checkVersionCompatibility(
         address newImplementation,
         string calldata newVersion
-    ) internal pure {
+    ) internal view {
         if (!newImplementation.isContract()) {
             revert InvalidImplementation();
         }
@@ -276,10 +276,14 @@ contract SecureUUPSProxy {
         }
     }
     
-    function _setVersion(string calldata newVersion) private {
+    function _setVersion(string memory newVersion) private {
         bytes32 slot = _VERSION_SLOT;
+        bytes32 value;
         assembly {
-            sstore(slot, newVersion)
+            value := mload(add(newVersion, 0x20))
+        }
+        assembly {
+            sstore(slot, value)
         }
     }
     
@@ -301,9 +305,9 @@ contract SecureUUPSProxy {
         }
     }
     
-    function _setUpgradeCooldown() private {
+    function _setUpgradeCooldown(uint256 timestamp) private {
         assembly {
-            sstore(_UPGRADE_COOLDOWN_SLOT, add(block.timestamp, 24 hours))
+            sstore(_UPGRADE_COOLDOWN_SLOT, add(timestamp(), 86400))
         }
     }
     
@@ -351,10 +355,6 @@ abstract contract SecureUUPSUpgradeable is Initializable, UUPSUpgradeable, Ownab
         address admin, 
         string memory version
     ) internal onlyInitializing {
-        __UUPSUpgradeable_init();
-        __Ownable_init();
-        __ReentrancyGuard_init();
-        __Pausable_init();
         
         currentVersion = version;
         upgradeCount = 1;

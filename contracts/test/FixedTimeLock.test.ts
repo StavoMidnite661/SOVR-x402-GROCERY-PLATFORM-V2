@@ -115,10 +115,10 @@ describe("FixedTimeLock", function () {
 
   describe("Execute Operations", function () {
     let operationId: string;
-    const target = addr1.address;
-    const data = ethers.utils.arrayify("0x1234");
 
     beforeEach(async function () {
+      const target = addr1.address;
+      const data = ethers.utils.arrayify("0x1234");
       const tx = await fixedTimeLock.queueOperation(target, data, DELAY);
       const receipt = await tx.wait();
       const event = receipt.events?.find((e: any) => e.event === "OperationQueued");
