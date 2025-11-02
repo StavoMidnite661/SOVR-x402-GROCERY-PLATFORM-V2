@@ -263,14 +263,18 @@ describe("ComplianceValidator", function () {
   });
 
   describe("Compliance Result Codes", function () {
-    const testCases = [
-      { from: ethers.constants.AddressZero, to: user2.address, expected: 1 }, // Invalid addresses
-      { from: user1.address, to: ethers.constants.AddressZero, expected: 1 }, // Invalid addresses
-      { from: user1.address, to: user2.address, expected: 0 }, // Valid transfer
-    ];
+    let testCases: any[];
 
-    testCases.forEach((testCase, index) => {
-      it(`Should return correct result code for case ${index + 1}`, async function () {
+    beforeEach(async function () {
+      testCases = [
+        { from: ethers.constants.AddressZero, to: user2.address, expected: 1 }, // Invalid addresses
+        { from: user1.address, to: ethers.constants.AddressZero, expected: 1 }, // Invalid addresses
+        { from: user1.address, to: user2.address, expected: 0 }, // Valid transfer
+      ];
+    });
+
+    it("Should return correct result code for all cases", async function () {
+      for (const testCase of testCases) {
         const result = await complianceValidator.checkTransfer(
           testCase.from,
           testCase.to,
@@ -278,7 +282,7 @@ describe("ComplianceValidator", function () {
           "0x"
         );
         expect(result.status).to.equal(testCase.expected);
-      });
+      }
     });
   });
 

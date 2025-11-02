@@ -125,7 +125,7 @@ contract SecureMultiSigWallet is Ownable, ReentrancyGuard, Pausable {
     constructor(
         address[] memory initialOwners,
         uint256 _threshold
-    ) Ownable() validThreshold(_threshold) {
+    ) Ownable() {
         if (initialOwners.length == 0) {
             revert InvalidOwnerCount();
         }
@@ -134,6 +134,11 @@ contract SecureMultiSigWallet is Ownable, ReentrancyGuard, Pausable {
         MIN_THRESHOLD = 2;
         MAX_THRESHOLD = initialOwners.length;
         MAX_OWNERS = 50;
+
+        if (_threshold < MIN_THRESHOLD || _threshold > MAX_THRESHOLD) {
+            revert InvalidThreshold();
+        }
+
         threshold = _threshold;
         lastDailyReset = block.timestamp;
         
@@ -290,8 +295,7 @@ contract SecureMultiSigWallet is Ownable, ReentrancyGuard, Pausable {
             revert TransactionAlreadyConfirmed(txHash);
         }
         
-        Transaction storage tx = transactions[txHash];
-        if (tx.expiration <= block.timestamp) {
+        if (transactions[txHash].expiration <= block.timestamp) {
             revert TransactionExpired(txHash);
         }
         
@@ -644,8 +648,7 @@ contract SecureMultiSigWallet is Ownable, ReentrancyGuard, Pausable {
     
     function _executeConfirmedTransaction(bytes32 txHash) internal {
         Transaction storage tx = transactions[txHash];
-        
-        if (txHash.expiration <= block.timestamp) {
+        if (tx.expiration <= block.timestamp) {
             revert TransactionExpired(txHash);
         }
         
@@ -677,7 +680,6 @@ contract SecureMultiSigWallet is Ownable, ReentrancyGuard, Pausable {
             uint256 value,
             bool executed,
             bool success,
-            uint256 confirmations,
             uint256 expiration
         ) 
     {
@@ -687,7 +689,6 @@ contract SecureMultiSigWallet is Ownable, ReentrancyGuard, Pausable {
             tx.value,
             tx.executed,
             tx.success,
-            confirmations[txHash],
             tx.expiration
         );
     }

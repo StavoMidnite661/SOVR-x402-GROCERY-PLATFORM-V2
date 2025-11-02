@@ -79,7 +79,7 @@ contract FixedTimeLock is Ownable, ReentrancyGuard, Pausable {
     error OperationDoesNotExist(bytes32 id);
     error OperationNotReady(bytes32 id);
     error OperationAlreadyExecuted(bytes32 id);
-    error OperationExpired(bytes32 id);
+    error OperationHasExpired(bytes32 id);
     error UnauthorizedExecutor();
     error TargetContractExcluded();
     error InvalidTarget();
@@ -202,7 +202,7 @@ contract FixedTimeLock is Ownable, ReentrancyGuard, Pausable {
         if (block.timestamp > op.eta + GRACE_PERIOD) {
             op.state = OperationState.Expired;
             emit OperationExpired(id);
-            revert OperationExpired(id);
+            revert OperationHasExpired(id);
         }
         
         // Mark as executed to prevent re-entrancy
@@ -294,7 +294,7 @@ contract FixedTimeLock is Ownable, ReentrancyGuard, Pausable {
      */
     function pause(string calldata reason) external onlyOwner {
         _pause();
-        emit Paused(msg.sender, reason);
+        emit Paused(msg.sender);
     }
     
     /**
@@ -303,7 +303,7 @@ contract FixedTimeLock is Ownable, ReentrancyGuard, Pausable {
      */
     function unpause(string calldata reason) external onlyOwner {
         _unpause();
-        emit Unpaused(msg.sender, reason);
+        emit Unpaused(msg.sender);
     }
     
     /**
